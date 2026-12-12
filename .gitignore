@@ -1,5 +1,6 @@
 # Ignore all .txt files
 *.txt
+!backend/requirements.txt
 
 # Local working files
 AGENTS.md
