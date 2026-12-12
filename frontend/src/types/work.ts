@@ -1,0 +1,20 @@
+export type Category = 'banner' | 'video' | 'bot'
+
+export interface Work {
+  id: number
+  category: Category
+  title: string
+  description: string | null
+  price: string | null
+  file_path: string
+  thumbnail_path: string | null
+  bot_link: string | null
+  sort_order: number
+  created_at: string
+}
+
+export const CATEGORIES: { key: Category; label: string }[] = [
+  { key: 'banner', label: 'Баннеры' },
+  { key: 'video', label: 'Видео' },
+  { key: 'bot', label: 'Боты' },
+]

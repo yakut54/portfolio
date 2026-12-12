@@ -1,0 +1,28 @@
+import enum
+from datetime import datetime
+
+from sqlalchemy import DateTime, Enum, Integer, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+
+
+class Category(str, enum.Enum):
+    banner = "banner"
+    video = "video"
+    bot = "bot"
+
+
+class Work(Base):
+    __tablename__ = "works"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[Category] = mapped_column(Enum(Category), index=True)
+    title: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    price: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    file_path: Mapped[str] = mapped_column(String(500))
+    thumbnail_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    bot_link: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
