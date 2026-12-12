@@ -8,8 +8,11 @@
   --primary-hover: #1d4ed8;
   --primary-text: #ffffff;
   --danger: #dc2626;
+  --danger-hover: #b91c1c;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.14);
   --radius: 12px;
+  --transition: 0.16s ease;
 }
 
 :root[data-theme='dark'] {
@@ -22,11 +25,18 @@
   --primary-hover: #2563eb;
   --primary-text: #ffffff;
   --danger: #ef4444;
+  --danger-hover: #dc2626;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.6);
 }
 
 * {
   box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 body {
@@ -34,7 +44,8 @@ body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: var(--bg);
   color: var(--text);
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background var(--transition), color var(--transition);
+  -webkit-font-smoothing: antialiased;
 }
 
 .app {
@@ -60,6 +71,7 @@ body {
 .header-actions {
   display: flex;
   gap: 8px;
+  align-items: center;
 }
 
 /* Buttons */
@@ -74,11 +86,17 @@ body {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  transition: background var(--transition), border-color var(--transition), transform var(--transition);
 }
 
-.btn:hover {
+.btn:hover:not(:disabled) {
   border-color: var(--text-muted);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-primary {
@@ -87,9 +105,20 @@ body {
   color: var(--primary-text);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
   border-color: var(--primary-hover);
+}
+
+.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
 }
 
 .btn-ghost {
@@ -121,6 +150,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  transition: color var(--transition), border-color var(--transition);
 }
 
 .tab.active {
@@ -150,6 +180,7 @@ body {
   cursor: pointer;
   font-size: 0.95rem;
   margin-bottom: 20px;
+  transition: border-color var(--transition), color var(--transition);
 }
 
 .add-btn:hover {
@@ -181,7 +212,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform var(--transition), box-shadow var(--transition);
 }
 
 .card:hover {
@@ -214,8 +245,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2rem;
   color: var(--text-muted);
+}
+
+.card-placeholder svg {
+  width: 30px;
+  height: 30px;
 }
 
 .card-play {
@@ -231,8 +266,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
-  padding-left: 3px;
+}
+
+.card-play svg {
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
 }
 
 .card-body {
@@ -260,7 +299,7 @@ body {
   display: flex;
   gap: 4px;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--transition);
 }
 
 .card:hover .card-admin {
@@ -275,12 +314,23 @@ body {
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
   cursor: pointer;
-  font-size: 0.8rem;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition), transform var(--transition);
+}
+
+.icon-btn svg {
+  width: 15px;
+  height: 15px;
 }
 
 .icon-btn:hover:not(:disabled) {
   background: rgba(0, 0, 0, 0.85);
+}
+
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.92);
 }
 
 .icon-btn:disabled {
@@ -313,7 +363,8 @@ body {
   width: 100%;
   max-height: 90vh;
   overflow: auto;
-  padding: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-lg);
 }
 
 .modal-close {
@@ -328,7 +379,19 @@ body {
   color: var(--text);
   cursor: pointer;
   z-index: 2;
-  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition);
+}
+
+.modal-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.modal-close:hover {
+  background: var(--border);
 }
 
 .modal-nav {
@@ -342,9 +405,20 @@ body {
   background: rgba(0, 0, 0, 0.5);
   color: #fff;
   cursor: pointer;
-  font-size: 1.5rem;
-  line-height: 1;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition);
+}
+
+.modal-nav svg {
+  width: 22px;
+  height: 22px;
+}
+
+.modal-nav:hover {
+  background: rgba(0, 0, 0, 0.7);
 }
 
 .modal-nav.prev {
@@ -418,6 +492,65 @@ body {
   line-height: 1.5;
 }
 
+/* Forms */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0;
+}
+
+.form h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.form-error {
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.confirm-message {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  transition: border-color var(--transition);
+}
+
+.input:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.textarea {
+  resize: vertical;
+}
+
 /* Upload */
 .upload {
   background: var(--bg-elev);
@@ -438,7 +571,7 @@ body {
   color: var(--text-muted);
   cursor: pointer;
   font-size: 0.9rem;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--transition), background var(--transition);
 }
 
 .dropzone.drag-over {
@@ -449,29 +582,6 @@ body {
 .dropzone-file {
   color: var(--text);
   font-weight: 600;
-}
-
-.upload-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.upload-fields input,
-.upload-fields textarea {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 0.9rem;
-  font-family: inherit;
-}
-
-.upload-fields input:focus,
-.upload-fields textarea:focus {
-  outline: none;
-  border-color: var(--primary);
 }
 
 .thumb-picker {
@@ -485,44 +595,6 @@ body {
 .thumb-picker input {
   font-size: 0.8rem;
   padding: 6px;
-}
-
-.upload-error {
-  color: var(--danger);
-  font-size: 0.9rem;
-}
-
-.upload-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-/* Login */
-.login {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 8px 0;
-}
-
-.login h2 {
-  margin: 0;
-  font-size: 1.2rem;
-}
-
-.login input {
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 0.95rem;
-}
-
-.login input:focus {
-  outline: none;
-  border-color: var(--primary);
 }
 
 /* Mobile */

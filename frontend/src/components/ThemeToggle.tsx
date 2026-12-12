@@ -1,3 +1,6 @@
+import Button from '../ui/Button'
+import Icon from '../ui/Icon'
+
 interface Props {
   theme: 'light' | 'dark'
   onToggle: () => void
@@ -5,8 +8,8 @@ interface Props {
 
 export default function ThemeToggle({ theme, onToggle }: Props) {
   return (
-    <button className="btn btn-ghost" onClick={onToggle} aria-label="Переключить тему">
-      {theme === 'light' ? '🌙' : '☀️'}
-    </button>
+    <Button variant="ghost" onClick={onToggle} aria-label="Переключить тему">
+      <Icon name={theme === 'light' ? 'moon' : 'sun'} />
+    </Button>
   )
 }

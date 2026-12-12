@@ -1,4 +1,4 @@
-import type { Category, Work } from '../types/work'
+import type { Category, Work, WorkUpdate } from '../types/work'
 
 const TOKEN_KEY = 'portfolio_token'
 
@@ -45,6 +45,10 @@ export function createWork(data: FormData): Promise<Work> {
 
 export function moveWork(id: number, direction: 'up' | 'down'): Promise<{ ok: boolean }> {
   return request<{ ok: boolean }>(`/api/works/${id}/move?direction=${direction}`, { method: 'POST' })
+}
+
+export function updateWork(id: number, patch: WorkUpdate): Promise<Work> {
+  return request<Work>(`/api/works/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
 }
 
 export function deleteWork(id: number): Promise<void> {

@@ -9,7 +9,7 @@ from ..config import settings
 from ..db import get_db
 from ..deps import require_admin
 from ..models import Category, Work
-from ..schemas import WorkOut
+from ..schemas import WorkOut, WorkUpdate
 
 router = APIRouter(prefix="/api/works", tags=["works"])
 
@@ -106,6 +106,18 @@ def move_work(work_id: int, direction: str = "up", db: Session = Depends(get_db)
         work.sort_order, neighbor.sort_order = neighbor.sort_order, work.sort_order
         db.commit()
     return {"ok": True}
+
+
+@router.patch("/{work_id}", response_model=WorkOut, dependencies=[Depends(require_admin)])
+def update_work(work_id: int, payload: WorkUpdate, db: Session = Depends(get_db)):
+    work = db.get(Work, work_id)
+    if not work:
+        raise HTTPException(status_code=404, detail="Not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(work, field, value)
+    db.commit()
+    db.refresh(work)
+    return work
 
 
 @router.delete("/{work_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)])

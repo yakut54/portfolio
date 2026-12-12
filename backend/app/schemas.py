@@ -18,3 +18,10 @@ class WorkOut(BaseModel):
     bot_link: str | None = None
     sort_order: int
     created_at: datetime
+
+
+class WorkUpdate(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    price: str | None = None
+    bot_link: str | None = None

@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import type { Work } from '../types/work'
+import type { Work, WorkUpdate } from '../types/work'
 import WorkCard from './WorkCard'
 import Modal from './Modal'
 import WorkView from './WorkView'
+import EditForm from './EditForm'
+import ConfirmDialog from './ConfirmDialog'
 
 interface Props {
   works: Work[]
@@ -11,10 +13,13 @@ interface Props {
   isAdmin: boolean
   onRemove: (id: number) => void
   onMove: (id: number, dir: 'up' | 'down') => void
+  onUpdate: (id: number, patch: WorkUpdate) => Promise<void>
 }
 
-export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onMove }: Props) {
+export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onMove, onUpdate }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [editing, setEditing] = useState<Work | null>(null)
+  const [deleting, setDeleting] = useState<Work | null>(null)
 
   const currentIndex = selectedId == null ? -1 : works.findIndex((w) => w.id === selectedId)
   const current = currentIndex >= 0 ? works[currentIndex] : null
@@ -26,6 +31,11 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
   }
   const next = () => {
     if (currentIndex >= 0 && currentIndex < works.length - 1) setSelectedId(works[currentIndex + 1].id)
+  }
+
+  const confirmDelete = () => {
+    if (deleting) onRemove(deleting.id)
+    setDeleting(null)
   }
 
   if (loading) return <div className="grid-state">Загрузка…</div>
@@ -41,7 +51,8 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
             work={w}
             isAdmin={isAdmin}
             onOpen={() => open(w.id)}
-            onRemove={() => onRemove(w.id)}
+            onEdit={() => setEditing(w)}
+            onRemove={() => setDeleting(w)}
             onMove={(dir) => onMove(w.id, dir)}
             canUp={i > 0}
             canDown={i < works.length - 1}
@@ -57,6 +68,26 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
         >
           <WorkView work={current} />
         </Modal>
+      )}
+
+      {editing && (
+        <EditForm
+          work={editing}
+          onClose={() => setEditing(null)}
+          onSave={async (id, patch) => {
+            await onUpdate(id, patch)
+            setEditing(null)
+          }}
+        />
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title="Удалить работу?"
+          message={`«${deleting.title}» будет удалена без возможности восстановления.`}
+          onCancel={() => setDeleting(null)}
+          onConfirm={confirmDelete}
+        />
       )}
     </>
   )

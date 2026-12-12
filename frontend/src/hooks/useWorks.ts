@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Work } from '../types/work'
-import { createWork, deleteWork, listWorks, moveWork } from '../api/client'
+import type { Work, WorkUpdate } from '../types/work'
+import { createWork, deleteWork, listWorks, moveWork, updateWork } from '../api/client'
 
 export function useWorks() {
   const [works, setWorks] = useState<Work[]>([])
@@ -47,5 +47,13 @@ export function useWorks() {
     [load],
   )
 
-  return { works, loading, error, add, remove, move, reload: load }
+  const update = useCallback(
+    async (id: number, patch: WorkUpdate) => {
+      await updateWork(id, patch)
+      await load()
+    },
+    [load],
+  )
+
+  return { works, loading, error, add, remove, move, update, reload: load }
 }

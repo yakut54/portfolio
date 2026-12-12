@@ -1,16 +1,19 @@
 import type { Work } from '../types/work'
+import IconButton from '../ui/IconButton'
+import Icon from '../ui/Icon'
 
 interface Props {
   work: Work
   isAdmin: boolean
   onOpen: () => void
+  onEdit: () => void
   onRemove: () => void
   onMove: (dir: 'up' | 'down') => void
   canUp: boolean
   canDown: boolean
 }
 
-export default function WorkCard({ work, isAdmin, onOpen, onRemove, onMove, canUp, canDown }: Props) {
+export default function WorkCard({ work, isAdmin, onOpen, onEdit, onRemove, onMove, canUp, canDown }: Props) {
   const thumb = work.category === 'video' ? work.thumbnail_path : work.file_path
 
   return (
@@ -20,10 +23,14 @@ export default function WorkCard({ work, isAdmin, onOpen, onRemove, onMove, canU
           <img src={thumb} alt={work.title} loading="lazy" />
         ) : (
           <div className="card-placeholder">
-            {work.category === 'video' ? '▶' : work.category === 'bot' ? '🤖' : '🖼'}
+            <Icon name={work.category === 'video' ? 'play' : work.category === 'bot' ? 'bot' : 'image'} />
           </div>
         )}
-        {work.category === 'video' && <span className="card-play">▶</span>}
+        {work.category === 'video' && (
+          <span className="card-play">
+            <Icon name="play" />
+          </span>
+        )}
       </button>
 
       <div className="card-body">
@@ -35,15 +42,18 @@ export default function WorkCard({ work, isAdmin, onOpen, onRemove, onMove, canU
 
       {isAdmin && (
         <div className="card-admin">
-          <button className="icon-btn" disabled={!canUp} onClick={() => onMove('up')} aria-label="Вверх">
-            ↑
-          </button>
-          <button className="icon-btn" disabled={!canDown} onClick={() => onMove('down')} aria-label="Вниз">
-            ↓
-          </button>
-          <button className="icon-btn danger" onClick={onRemove} aria-label="Удалить">
-            ✕
-          </button>
+          <IconButton label="Вверх" disabled={!canUp} onClick={() => onMove('up')}>
+            <Icon name="chevron-up" />
+          </IconButton>
+          <IconButton label="Вниз" disabled={!canDown} onClick={() => onMove('down')}>
+            <Icon name="chevron-down" />
+          </IconButton>
+          <IconButton label="Изменить" onClick={onEdit}>
+            <Icon name="pencil" />
+          </IconButton>
+          <IconButton label="Удалить" danger onClick={onRemove}>
+            <Icon name="trash" />
+          </IconButton>
         </div>
       )}
     </div>

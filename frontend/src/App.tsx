@@ -8,13 +8,14 @@ import WorkGrid from './components/WorkGrid'
 import UploadZone from './components/UploadZone'
 import LoginForm from './components/LoginForm'
 import ThemeToggle from './components/ThemeToggle'
+import Button from './ui/Button'
 
 export default function App() {
   const [category, setCategory] = useState<Category>('banner')
   const { isAuthed, login, logout } = useAuth()
   const { theme, toggle } = useTheme()
   const [showLogin, setShowLogin] = useState(false)
-  const { works, loading, error, add, remove, move } = useWorks()
+  const { works, loading, error, add, remove, move, update } = useWorks()
 
   const filtered = works.filter((w) => w.category === category)
   const counts = CATEGORIES.reduce<Record<Category, number>>(
@@ -32,13 +33,13 @@ export default function App() {
         <div className="header-actions">
           <ThemeToggle theme={theme} onToggle={toggle} />
           {isAuthed ? (
-            <button className="btn btn-ghost" onClick={logout}>
+            <Button variant="ghost" onClick={logout}>
               Выйти
-            </button>
+            </Button>
           ) : (
-            <button className="btn btn-ghost" onClick={() => setShowLogin(true)}>
+            <Button variant="ghost" onClick={() => setShowLogin(true)}>
               Войти
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -54,6 +55,7 @@ export default function App() {
         isAdmin={isAuthed}
         onRemove={remove}
         onMove={move}
+        onUpdate={update}
       />
 
       {showLogin && !isAuthed && (

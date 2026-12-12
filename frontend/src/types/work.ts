@@ -13,6 +13,13 @@ export interface Work {
   created_at: string
 }
 
+export interface WorkUpdate {
+  title?: string
+  description?: string | null
+  price?: string | null
+  bot_link?: string | null
+}
+
 export const CATEGORIES: { key: Category; label: string }[] = [
   { key: 'banner', label: 'Баннеры' },
   { key: 'video', label: 'Видео' },

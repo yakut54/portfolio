@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import Modal from './Modal'
+import Input from '../ui/Input'
+import Button from '../ui/Button'
+import FormError from '../ui/FormError'
 
 interface Props {
   onClose: () => void
@@ -25,24 +28,24 @@ export default function LoginForm({ onClose, onLogin }: Props) {
   return (
     <Modal onClose={onClose}>
       <form
-        className="login"
+        className="form"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
       >
         <h2>Вход</h2>
-        <input
+        <Input
           type="password"
           placeholder="Пароль"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoFocus
         />
-        {error && <div className="upload-error">{error}</div>}
-        <button className="btn btn-primary" type="submit" disabled={busy}>
+        <FormError error={error} />
+        <Button type="submit" variant="primary" disabled={busy}>
           {busy ? '…' : 'Войти'}
-        </button>
+        </Button>
       </form>
     </Modal>
   )
