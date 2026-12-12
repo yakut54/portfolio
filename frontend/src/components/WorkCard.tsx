@@ -1,4 +1,5 @@
 import type { Work } from '../types/work'
+import Button from '../ui/Button'
 import IconButton from '../ui/IconButton'
 import Icon from '../ui/Icon'
 
@@ -18,7 +19,7 @@ export default function WorkCard({ work, isAdmin, onOpen, onEdit, onRemove, onMo
 
   return (
     <div className="card">
-      <button className="card-media" onClick={onOpen} aria-label={work.title}>
+      <Button type="button" variant="bare" className="card-media" onClick={onOpen} aria-label={work.title}>
         {thumb ? (
           <img src={thumb} alt={work.title} loading="lazy" />
         ) : (
@@ -31,13 +32,21 @@ export default function WorkCard({ work, isAdmin, onOpen, onEdit, onRemove, onMo
             <Icon name="play" />
           </span>
         )}
-      </button>
+      </Button>
 
       <div className="card-body">
         <div className="card-title" title={work.title}>
           {work.title}
         </div>
-        {work.price && <div className="card-price">{work.price}</div>}
+        <div className="card-meta">
+          {work.price && <span className="card-price">{work.price}</span>}
+          {isAdmin && (
+            <span className="card-views" title="Просмотры">
+              <Icon name="eye" />
+              {work.views}
+            </span>
+          )}
+        </div>
       </div>
 
       {isAdmin && (

@@ -1,4 +1,5 @@
 import { CATEGORIES, type Category } from '../types/work'
+import Button from '../ui/Button'
 
 interface Props {
   active: Category
@@ -10,14 +11,16 @@ export default function TabsBar({ active, counts, onChange }: Props) {
   return (
     <nav className="tabs">
       {CATEGORIES.map((c) => (
-        <button
+        <Button
           key={c.key}
+          type="button"
+          variant="bare"
           className={`tab ${active === c.key ? 'active' : ''}`}
           onClick={() => onChange(c.key)}
         >
           {c.label}
           <span className="tab-count">{counts[c.key]}</span>
-        </button>
+        </Button>
       ))}
     </nav>
   )

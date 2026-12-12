@@ -10,6 +10,7 @@ export interface Work {
   thumbnail_path: string | null
   bot_link: string | null
   sort_order: number
+  views: number
   created_at: string
 }
 

@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Category } from '../types/work'
 import WorkFormFields, { EMPTY_FIELDS, type WorkFields } from './WorkFormFields'
 import Button from '../ui/Button'
 import FormError from '../ui/FormError'
+import FileInput from '../ui/FileInput'
+import Icon from '../ui/Icon'
 
 interface Props {
   category: Category
@@ -14,10 +16,8 @@ export default function UploadZone({ category, onAdded }: Props) {
   const [fields, setFields] = useState<WorkFields>({ ...EMPTY_FIELDS })
   const [file, setFile] = useState<File | null>(null)
   const [thumbnail, setThumbnail] = useState<File | null>(null)
-  const [dragOver, setDragOver] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
 
   const submit = async () => {
     if (!file) {
@@ -49,48 +49,30 @@ export default function UploadZone({ category, onAdded }: Props) {
 
   if (!open) {
     return (
-      <button className="add-btn" onClick={() => setOpen(true)}>
-        + Добавить
-      </button>
+      <Button type="button" variant="bare" className="add-btn" onClick={() => setOpen(true)}>
+        <Icon name="plus" />
+        Добавить
+      </Button>
     )
   }
 
   return (
     <div className="upload">
-      <div
-        className={`dropzone ${dragOver ? 'drag-over' : ''}`}
-        onClick={() => inputRef.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragOver(true)
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragOver(false)
-          const f = e.dataTransfer.files?.[0]
-          if (f) setFile(f)
-        }}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) setFile(f)
-          }}
-        />
-        {file ? <span className="dropzone-file">{file.name}</span> : <span>Перетащи файл сюда или нажми, чтобы выбрать</span>}
-      </div>
+      <FileInput
+        variant="dropzone"
+        label="Перетащи файл сюда или нажми, чтобы выбрать"
+        file={file}
+        onSelect={setFile}
+        disabled={busy}
+      />
 
       <WorkFormFields category={category} value={fields} onChange={setFields} />
 
       {category === 'video' && (
-        <label className="thumb-picker">
-          Превью (постер):
-          <input type="file" accept="image/*" onChange={(e) => setThumbnail(e.target.files?.[0] ?? null)} />
-        </label>
+        <div className="thumb-picker">
+          <span>Превью (постер):</span>
+          <FileInput variant="button" label="Выбрать" accept="image/*" file={thumbnail} onSelect={setThumbnail} disabled={busy} />
+        </div>
       )}
 
       <FormError error={error} />

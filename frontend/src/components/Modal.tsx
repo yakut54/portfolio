@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import Button from '../ui/Button'
 import Icon from '../ui/Icon'
 
 interface Props {
@@ -26,18 +27,18 @@ export default function Modal({ children, onClose, onPrev, onNext }: Props) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Закрыть">
+        <Button type="button" variant="bare" className="modal-close" onClick={onClose} aria-label="Закрыть">
           <Icon name="x" />
-        </button>
+        </Button>
         {onPrev && (
-          <button className="modal-nav prev" onClick={onPrev} aria-label="Назад">
+          <Button type="button" variant="bare" className="modal-nav prev" onClick={onPrev} aria-label="Назад">
             <Icon name="chevron-left" />
-          </button>
+          </Button>
         )}
         {onNext && (
-          <button className="modal-nav next" onClick={onNext} aria-label="Вперёд">
+          <Button type="button" variant="bare" className="modal-nav next" onClick={onNext} aria-label="Вперёд">
             <Icon name="chevron-right" />
-          </button>
+          </Button>
         )}
         {children}
       </div>

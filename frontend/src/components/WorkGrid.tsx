@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { Work, WorkUpdate } from '../types/work'
+import { trackView } from '../api/client'
+import { getVisitorId, shouldTrack } from '../lib/visitor'
 import WorkCard from './WorkCard'
 import Modal from './Modal'
 import WorkView from './WorkView'
@@ -24,7 +26,12 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
   const currentIndex = selectedId == null ? -1 : works.findIndex((w) => w.id === selectedId)
   const current = currentIndex >= 0 ? works[currentIndex] : null
 
-  const open = (id: number) => setSelectedId(id)
+  const open = (id: number) => {
+    setSelectedId(id)
+    if (shouldTrack(isAdmin)) {
+      trackView(getVisitorId(), id).catch(() => {})
+    }
+  }
   const close = () => setSelectedId(null)
   const prev = () => {
     if (currentIndex > 0) setSelectedId(works[currentIndex - 1].id)

@@ -5,10 +5,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
-from .db import Base, engine
-from .routers import auth, works
+from .db import Base, engine, run_migrations
+from .routers import analytics, auth, works
 
 Base.metadata.create_all(bind=engine)
+run_migrations()
 
 app = FastAPI(title="Portfolio API")
 
@@ -24,6 +25,7 @@ Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
 
 app.include_router(auth.router)
 app.include_router(works.router)
+app.include_router(analytics.router)
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 
 

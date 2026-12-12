@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { checkAuth, login as apiLogin, logout as apiLogout } from '../api/client'
+import { markOwnerBrowser } from '../lib/visitor'
 
 export function useAuth() {
   const [isAuthed, setIsAuthed] = useState(false)
@@ -13,6 +14,7 @@ export function useAuth() {
 
   const login = useCallback(async (password: string) => {
     await apiLogin(password)
+    markOwnerBrowser()
     setIsAuthed(true)
   }, [])
 

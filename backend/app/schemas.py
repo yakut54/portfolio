@@ -17,6 +17,7 @@ class WorkOut(BaseModel):
     thumbnail_path: str | None = None
     bot_link: str | None = None
     sort_order: int
+    views: int
     created_at: datetime
 
 

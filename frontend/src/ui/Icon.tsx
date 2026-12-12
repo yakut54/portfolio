@@ -13,6 +13,8 @@ export type IconName =
   | 'moon'
   | 'bot'
   | 'image'
+  | 'eye'
+  | 'plus'
 
 const ICONS: Record<IconName, ReactNode> = {
   'chevron-up': <path d="m18 15-6-6-6 6" />,
@@ -63,6 +65,18 @@ const ICONS: Record<IconName, ReactNode> = {
       <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
       <circle cx="9" cy="9" r="2" />
       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  plus: (
+    <>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
     </>
   ),
 }

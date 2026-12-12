@@ -51,6 +51,22 @@ export function updateWork(id: number, patch: WorkUpdate): Promise<Work> {
   return request<Work>(`/api/works/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
 }
 
+export function trackVisit(visitorId: string): Promise<void> {
+  return request<void>('/api/analytics/visit', { method: 'POST', body: JSON.stringify({ visitor_id: visitorId }) })
+}
+
+export function trackView(visitorId: string, workId: number): Promise<void> {
+  return request<void>('/api/analytics/view', { method: 'POST', body: JSON.stringify({ visitor_id: visitorId, work_id: workId }) })
+}
+
+export interface AnalyticsSummary {
+  total_visits: number
+}
+
+export function getAnalytics(): Promise<AnalyticsSummary> {
+  return request<AnalyticsSummary>('/api/analytics')
+}
+
 export function deleteWork(id: number): Promise<void> {
   return request<void>(`/api/works/${id}`, { method: 'DELETE' })
 }

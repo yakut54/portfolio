@@ -74,6 +74,22 @@ body {
   align-items: center;
 }
 
+.visit-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.visit-counter svg {
+  width: 15px;
+  height: 15px;
+}
+
 /* Buttons */
 .btn {
   border: 1px solid var(--border);
@@ -172,6 +188,10 @@ body {
 /* Add button */
 .add-btn {
   width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 1px dashed var(--border);
   background: none;
   color: var(--text-muted);
@@ -181,6 +201,11 @@ body {
   font-size: 0.95rem;
   margin-bottom: 20px;
   transition: border-color var(--transition), color var(--transition);
+}
+
+.add-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
 .add-btn:hover {
@@ -286,10 +311,29 @@ body {
   text-overflow: ellipsis;
 }
 
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
 .card-price {
   font-size: 0.8rem;
   color: var(--text-muted);
-  margin-top: 2px;
+}
+
+.card-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.card-views svg {
+  width: 13px;
+  height: 13px;
 }
 
 .card-admin {
@@ -574,9 +618,24 @@ body {
   transition: border-color var(--transition), background var(--transition);
 }
 
+.dropzone:hover,
+.dropzone:focus-visible {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 .dropzone.drag-over {
   border-color: var(--primary);
   background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.dropzone.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.file-input {
+  display: inline-flex;
 }
 
 .dropzone-file {
@@ -590,11 +649,6 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.thumb-picker input {
-  font-size: 0.8rem;
-  padding: 6px;
 }
 
 /* Mobile */

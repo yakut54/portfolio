@@ -1,4 +1,5 @@
 import type { Work } from '../types/work'
+import LinkButton from '../ui/LinkButton'
 
 export default function WorkView({ work }: { work: Work }) {
   return (
@@ -29,9 +30,9 @@ export default function WorkView({ work }: { work: Work }) {
         </div>
         {work.description && <p className="work-desc">{work.description}</p>}
         {work.category === 'bot' && work.bot_link && (
-          <a className="btn btn-primary" href={work.bot_link} target="_blank" rel="noreferrer">
+          <LinkButton variant="primary" href={work.bot_link} target="_blank" rel="noopener noreferrer">
             Открыть бота в MAX
-          </a>
+          </LinkButton>
         )}
       </div>
     </div>

@@ -1,21 +1,39 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CATEGORIES, type Category } from './types/work'
 import { useAuth } from './hooks/useAuth'
 import { useWorks } from './hooks/useWorks'
 import { useTheme } from './hooks/useTheme'
+import { getAnalytics, trackVisit } from './api/client'
+import { getVisitorId, shouldTrack } from './lib/visitor'
 import TabsBar from './components/TabsBar'
 import WorkGrid from './components/WorkGrid'
 import UploadZone from './components/UploadZone'
 import LoginForm from './components/LoginForm'
 import ThemeToggle from './components/ThemeToggle'
 import Button from './ui/Button'
+import Icon from './ui/Icon'
 
 export default function App() {
   const [category, setCategory] = useState<Category>('banner')
-  const { isAuthed, login, logout } = useAuth()
+  const { isAuthed, checking, login, logout } = useAuth()
   const { theme, toggle } = useTheme()
   const [showLogin, setShowLogin] = useState(false)
   const { works, loading, error, add, remove, move, update } = useWorks()
+  const [totalVisits, setTotalVisits] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (checking) return
+    if (shouldTrack(isAuthed)) {
+      trackVisit(getVisitorId()).catch(() => {})
+    }
+  }, [checking, isAuthed])
+
+  useEffect(() => {
+    if (!isAuthed) return
+    getAnalytics()
+      .then((s) => setTotalVisits(s.total_visits))
+      .catch(() => {})
+  }, [isAuthed])
 
   const filtered = works.filter((w) => w.category === category)
   const counts = CATEGORIES.reduce<Record<Category, number>>(
@@ -31,6 +49,12 @@ export default function App() {
       <header className="header">
         <h1 className="logo">Портфолио</h1>
         <div className="header-actions">
+          {isAuthed && totalVisits !== null && (
+            <span className="visit-counter" title="Уникальные посетители">
+              <Icon name="eye" />
+              {totalVisits}
+            </span>
+          )}
           <ThemeToggle theme={theme} onToggle={toggle} />
           {isAuthed ? (
             <Button variant="ghost" onClick={logout}>
