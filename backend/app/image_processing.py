@@ -26,9 +26,8 @@ def _encode_webp(image: Image.Image, max_bytes: int) -> bytes:
         )
 
 
-def process_image_upload(file: UploadFile) -> tuple[bytes, bytes]:
+def process_image_bytes(source: bytes) -> tuple[bytes, bytes]:
     try:
-        source = file.file.read()
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(BytesIO(source)) as opened:
@@ -60,3 +59,7 @@ def process_image_upload(file: UploadFile) -> tuple[bytes, bytes]:
         _encode_webp(image, settings.image_max_bytes),
         _encode_webp(image, settings.image_preview_max_bytes),
     )
+
+
+def process_image_upload(file: UploadFile) -> tuple[bytes, bytes]:
+    return process_image_bytes(file.file.read())
