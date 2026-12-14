@@ -37,7 +37,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
   const settleMode = useRef<SettleMode | null>(null)
   const settleDirection = useRef<SwipeDirection | null>(null)
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const backdropTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const navigationLocked = useRef(false)
   const onNavigateRef = useRef(onNavigate)
   const onCloseRef = useRef(onClose)
@@ -48,7 +47,7 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
   const [isSettlingBack, setIsSettlingBack] = useState(false)
   const [disableTransition, setDisableTransition] = useState(false)
   const [viewportHeight, setViewportHeight] = useState<number | null>(null)
-  const [transparentBackdrop, setTransparentBackdrop] = useState(false)
+  const isWorkSlideshow = slideKey !== undefined
   const canNavigate = Boolean(onNavigate && previous && next)
 
   onNavigateRef.current = onNavigate
@@ -57,12 +56,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
   const clearSettleTimer = () => {
     if (settleTimer.current) clearTimeout(settleTimer.current)
     settleTimer.current = null
-  }
-
-  const showTransparentBackdrop = () => {
-    if (backdropTimer.current) clearTimeout(backdropTimer.current)
-    backdropTimer.current = null
-    setTransparentBackdrop(true)
   }
 
   const finishSettle = useCallback(() => {
@@ -78,16 +71,11 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
       const direction = settleDirection.current
       settleDirection.current = null
       onNavigateRef.current?.(direction)
-      backdropTimer.current = setTimeout(() => {
-        setTransparentBackdrop(false)
-        backdropTimer.current = null
-      }, 300)
       return
     }
 
     settleDirection.current = null
     setDragOffset(0)
-    setTransparentBackdrop(false)
   }, [])
 
   finishSettleRef.current = finishSettle
@@ -130,7 +118,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
       clearSettleTimer()
-      if (backdropTimer.current) clearTimeout(backdropTimer.current)
     }
   }, [canNavigate])
 
@@ -144,7 +131,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
     navigationLocked.current = true
     settleMode.current = 'navigate'
     settleDirection.current = direction
-    showTransparentBackdrop()
     const targetSlide = direction === 'next' ? nextSlideRef.current : previousSlideRef.current
     const targetHeight = targetSlide?.getBoundingClientRect().height
     const currentHeight = currentSlideRef.current?.getBoundingClientRect().height
@@ -160,13 +146,11 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
     if (Math.abs(dragOffset) < 1) {
       setIsDragging(false)
       setIsSettlingBack(false)
-      setTransparentBackdrop(false)
       return
     }
     navigationLocked.current = true
     settleMode.current = 'return'
     settleDirection.current = null
-    showTransparentBackdrop()
     const currentHeight = currentSlideRef.current?.getBoundingClientRect().height
     if (currentHeight) setViewportHeight(currentHeight)
     setIsDragging(false)
@@ -213,7 +197,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
       if (Math.abs(deltaX) < 1) return
       active.axis = 'horizontal'
       setIsDragging(true)
-      showTransparentBackdrop()
     }
     if (active.axis !== 'horizontal') return
     if (Math.abs(deltaY) > Math.abs(deltaX)) {
@@ -282,7 +265,7 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className={`modal${transparentBackdrop ? ' modal-transitioning' : ''}`}
+        className={`modal${isWorkSlideshow ? ' modal-slideshow' : ''}`}
         onClick={(e) => e.stopPropagation()}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
@@ -334,7 +317,7 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
             </div>
           </>
         )}
-        {!canNavigate && children}
+        {!canNavigate && (isWorkSlideshow ? <div className="modal-slide modal-slide-current">{children}</div> : children)}
       </div>
     </div>
   )
