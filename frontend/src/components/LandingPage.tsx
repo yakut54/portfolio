@@ -120,21 +120,21 @@ export default function LandingPage({
               <h3>Баннеры для объявлений</h3>
               <p>Превращу текст в понятный макет: услуга, важные условия и контакты — без визуального шума.</p>
               <span className="landing-service-price">от 500 ₽</span>
-              <a href="#works">Посмотреть баннеры <span aria-hidden="true">→</span></a>
+              <a href="#works" onClick={() => onCategoryChange('banner')}>Посмотреть баннеры <span aria-hidden="true">→</span></a>
             </article>
             <article className="landing-service">
               <div className="landing-service-top"><span>02 / Видео</span><span aria-hidden="true">↗</span></div>
               <h3>Рекламные видео</h3>
               <p>Покажу предложение в движении — для короткого ролика или более подробной презентации.</p>
               <span className="landing-service-price">от 2 000 ₽</span>
-              <a href="#works">Посмотреть видео <span aria-hidden="true">→</span></a>
+              <a href="#works" onClick={() => onCategoryChange('video')}>Посмотреть видео <span aria-hidden="true">→</span></a>
             </article>
             <article className="landing-service">
               <div className="landing-service-top"><span>03 / Автоматизация</span><span aria-hidden="true">↗</span></div>
               <h3>Боты для бизнеса</h3>
               <p>Помогу автоматизировать типовые ответы и приём обращений, чтобы клиенту было проще сделать следующий шаг.</p>
               <span className="landing-service-price">от 5 000 ₽</span>
-              <a href="#works">Посмотреть ботов <span aria-hidden="true">→</span></a>
+              <a href="#works" onClick={() => onCategoryChange('bot')}>Посмотреть ботов <span aria-hidden="true">→</span></a>
             </article>
           </div>
         </section>
