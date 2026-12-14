@@ -30,6 +30,9 @@ const SETTLE_FALLBACK_MS = 450
 
 export default function Modal({ children, previous, next, slideKey, onClose, onNavigate }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  const previousSlideRef = useRef<HTMLDivElement>(null)
+  const currentSlideRef = useRef<HTMLDivElement>(null)
+  const nextSlideRef = useRef<HTMLDivElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const settleMode = useRef<SettleMode | null>(null)
   const settleDirection = useRef<SwipeDirection | null>(null)
@@ -43,7 +46,7 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
   const [isDragging, setIsDragging] = useState(false)
   const [isSettlingBack, setIsSettlingBack] = useState(false)
   const [disableTransition, setDisableTransition] = useState(false)
-  const [activeHeight, setActiveHeight] = useState<number | null>(null)
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null)
   const activeSlideRef = useRef<HTMLDivElement>(null)
   const canNavigate = Boolean(onNavigate && previous && next)
 
@@ -78,6 +81,8 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
   finishSettleRef.current = finishSettle
 
   useLayoutEffect(() => {
+    const currentHeight = currentSlideRef.current?.getBoundingClientRect().height
+    if (currentHeight) setViewportHeight(currentHeight)
     if (previousSlideKey.current === slideKey) return
     previousSlideKey.current = slideKey
     clearSettleTimer()
@@ -92,18 +97,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
     const frame = requestAnimationFrame(() => setDisableTransition(false))
     return () => cancelAnimationFrame(frame)
   }, [slideKey])
-
-  useLayoutEffect(() => {
-    if (!canNavigate) return
-    const activeSlide = activeSlideRef.current
-    if (!activeSlide) return
-
-    const updateHeight = () => setActiveHeight(Math.ceil(activeSlide.getBoundingClientRect().height))
-    updateHeight()
-    const observer = new ResizeObserver(updateHeight)
-    observer.observe(activeSlide)
-    return () => observer.disconnect()
-  }, [canNavigate, slideKey])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -138,6 +131,9 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
     navigationLocked.current = true
     settleMode.current = 'navigate'
     settleDirection.current = direction
+    const targetSlide = direction === 'next' ? nextSlideRef.current : previousSlideRef.current
+    const targetHeight = targetSlide?.getBoundingClientRect().height
+    if (targetHeight) setViewportHeight(targetHeight)
     setIsDragging(false)
     setIsSettlingBack(false)
     setDragOffset(direction === 'next' ? -width : width)
@@ -154,6 +150,8 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
     navigationLocked.current = true
     settleMode.current = 'return'
     settleDirection.current = null
+    const currentHeight = currentSlideRef.current?.getBoundingClientRect().height
+    if (currentHeight) setViewportHeight(currentHeight)
     setIsDragging(false)
     setIsSettlingBack(true)
     setDragOffset(0)
@@ -211,6 +209,13 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
     active.velocityX = (point.clientX - active.lastX) / elapsed
     active.lastX = point.clientX
     active.lastTime = now
+    const progress = Math.min(1, Math.abs(deltaX) / Math.max(1, active.width))
+    const targetSlide = deltaX < 0 ? nextSlideRef.current : previousSlideRef.current
+    const currentHeight = currentSlideRef.current?.getBoundingClientRect().height
+    const targetHeight = targetSlide?.getBoundingClientRect().height
+    if (currentHeight && targetHeight) {
+      setViewportHeight(currentHeight + (targetHeight - currentHeight) * progress)
+    }
     setDragOffset(deltaX)
   }
 
@@ -281,11 +286,12 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
             <div
               className={`modal-slideshow-viewport${isDragging ? ' is-dragging' : ''}${isSettlingBack ? ' is-settling-back' : ''}${disableTransition ? ' no-transition' : ''}`}
               ref={viewportRef}
-              style={activeHeight === null ? undefined : { height: `${activeHeight}px` }}
+              style={viewportHeight === null ? undefined : { height: `${viewportHeight}px` }}
             >
               <div className="modal-slideshow-track">
                 <div
                   className="modal-slide modal-slide-previous"
+                  ref={previousSlideRef}
                   aria-hidden="true"
                   style={{ '--drag-offset': `${dragOffset}px` } as CSSProperties}
                 >
@@ -293,7 +299,7 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
                 </div>
                 <div
                   className="modal-slide modal-slide-current"
-                  ref={activeSlideRef}
+                  ref={currentSlideRef}
                   style={{ '--drag-offset': `${dragOffset}px` } as CSSProperties}
                   onTransitionEnd={onTrackTransitionEnd}
                 >
@@ -301,6 +307,7 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
                 </div>
                 <div
                   className="modal-slide modal-slide-next"
+                  ref={nextSlideRef}
                   aria-hidden="true"
                   style={{ '--drag-offset': `${dragOffset}px` } as CSSProperties}
                 >

@@ -501,7 +501,8 @@ body {
   height: auto;
 }
 
-.modal-slideshow-viewport.is-dragging {
+.modal-slideshow-viewport.is-dragging,
+.modal-slideshow-viewport.no-transition {
   transition: none !important;
 }
 
