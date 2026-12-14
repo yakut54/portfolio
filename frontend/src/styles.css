@@ -1217,7 +1217,7 @@ body {
   font-size: clamp(25px, calc(8.2vw - 2px), 92px);
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1.2;
 }
 
 .landing-hero h1 mark {

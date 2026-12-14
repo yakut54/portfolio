@@ -229,7 +229,7 @@ export default function LandingPage({
               <mark>
                 останавливает
                 <br />
-                палец
+                ВЗГЛЯД
               </mark>
             </h1>
             <p className="landing-hero-lead">
