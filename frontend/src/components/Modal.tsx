@@ -47,7 +47,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
   const [isSettlingBack, setIsSettlingBack] = useState(false)
   const [disableTransition, setDisableTransition] = useState(false)
   const [viewportHeight, setViewportHeight] = useState<number | null>(null)
-  const activeSlideRef = useRef<HTMLDivElement>(null)
   const canNavigate = Boolean(onNavigate && previous && next)
 
   onNavigateRef.current = onNavigate
