@@ -932,6 +932,18 @@ body {
   line-height: 1.5;
 }
 
+.landing-auth-check {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+
+.landing-auth-check p {
+  margin: 0;
+  color: #5f6860;
+  font-size: 14px;
+}
+
 .landing-shell * {
   box-sizing: border-box;
 }

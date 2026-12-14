@@ -45,6 +45,14 @@ export default function App() {
     { banner: 0, video: 0, bot: 0 },
   )
 
+  if (checking) {
+    return (
+      <main className="landing-shell landing-auth-check">
+        <p role="status">Загрузка…</p>
+      </main>
+    )
+  }
+
   if (!isAuthed) {
     return (
       <>
