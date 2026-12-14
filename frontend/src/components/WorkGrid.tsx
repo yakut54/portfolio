@@ -36,8 +36,15 @@ function mediaToPreload(work: Work): string | null {
   return work.category === 'video' ? work.thumbnail_path : work.file_path
 }
 
+function getColumnsCount(): number {
+  if (window.matchMedia('(max-width: 560px)').matches) return 2
+  if (window.matchMedia('(max-width: 860px)').matches) return 3
+  return 4
+}
+
 export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onMove, onUpdate, onViewsUpdate }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [columnsCount, setColumnsCount] = useState(getColumnsCount)
   const [editing, setEditing] = useState<Work | null>(null)
   const [deleting, setDeleting] = useState<Work | null>(null)
   const viewedThisSession = useRef(readViewedWorks())
@@ -46,6 +53,20 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
 
   const currentIndex = selectedId == null ? -1 : works.findIndex((w) => w.id === selectedId)
   const current = currentIndex >= 0 ? works[currentIndex] : null
+  const columns = Array.from({ length: columnsCount }, () => [] as { work: Work; index: number }[])
+  works.forEach((work, index) => columns[index % columnsCount].push({ work, index }))
+
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 560px)')
+    const tablet = window.matchMedia('(max-width: 860px)')
+    const updateColumns = () => setColumnsCount(getColumnsCount())
+    mobile.addEventListener('change', updateColumns)
+    tablet.addEventListener('change', updateColumns)
+    return () => {
+      mobile.removeEventListener('change', updateColumns)
+      tablet.removeEventListener('change', updateColumns)
+    }
+  }, [])
 
   const recordView = (id: number) => {
     if (shouldTrack(isAdmin) && !viewedThisSession.current.has(id) && !pendingViews.current.has(id)) {
@@ -109,18 +130,22 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
   return (
     <>
       <div className="grid">
-        {works.map((w, i) => (
-          <WorkCard
-            key={w.id}
-            work={w}
-            isAdmin={isAdmin}
-            onOpen={() => open(w.id)}
-            onEdit={() => setEditing(w)}
-            onRemove={() => setDeleting(w)}
-            onMove={(dir) => onMove(w.id, dir)}
-            canUp={i > 0}
-            canDown={i < works.length - 1}
-          />
+        {columns.map((column, columnIndex) => (
+          <div className="grid-column" key={columnIndex}>
+            {column.map(({ work, index }) => (
+              <WorkCard
+                key={work.id}
+                work={work}
+                isAdmin={isAdmin}
+                onOpen={() => open(work.id)}
+                onEdit={() => setEditing(work)}
+                onRemove={() => setDeleting(work)}
+                onMove={(dir) => onMove(work.id, dir)}
+                canUp={index > 0}
+                canDown={index < works.length - 1}
+              />
+            ))}
+          </div>
         ))}
       </div>
 
