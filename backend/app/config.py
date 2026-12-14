@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 1440
     admin_password: str = "change-me"
     media_dir: str = "media"
+    image_max_bytes: int = 1_000_000
+    image_preview_max_bytes: int = 200_000
 
 
 settings = Settings()

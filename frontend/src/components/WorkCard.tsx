@@ -15,7 +15,7 @@ interface Props {
 }
 
 export default function WorkCard({ work, isAdmin, onOpen, onEdit, onRemove, onMove, canUp, canDown }: Props) {
-  const thumb = work.category === 'video' ? work.thumbnail_path : work.file_path
+  const thumb = work.preview_path ?? (work.category === 'video' ? work.thumbnail_path : work.file_path)
 
   return (
     <div className="card">

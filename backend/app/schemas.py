@@ -15,6 +15,7 @@ class WorkOut(BaseModel):
     price: str | None = None
     file_path: str
     thumbnail_path: str | None = None
+    preview_path: str | None = None
     bot_link: str | None = None
     sort_order: int
     views: int

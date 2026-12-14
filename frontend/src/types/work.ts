@@ -8,6 +8,7 @@ export interface Work {
   price: string | null
   file_path: string
   thumbnail_path: string | null
+  preview_path: string | null
   bot_link: string | null
   sort_order: number
   views: number

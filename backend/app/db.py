@@ -29,3 +29,6 @@ def run_migrations() -> None:
         if "views" not in cols:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE works ADD COLUMN views INTEGER NOT NULL DEFAULT 0"))
+        if "preview_path" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE works ADD COLUMN preview_path VARCHAR(500)"))
