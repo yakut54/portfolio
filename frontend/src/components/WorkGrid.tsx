@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Work, WorkUpdate } from '../types/work'
 import { trackView } from '../api/client'
-import { getVisitorId, shouldTrack } from '../lib/visitor'
+import { getSessionVisitorId, shouldTrack } from '../lib/visitor'
 import WorkCard from './WorkCard'
 import Modal from './Modal'
 import WorkView from './WorkView'
@@ -19,23 +19,48 @@ interface Props {
   onViewsUpdate: (id: number, views: number) => void
 }
 
+type NavigationDirection = 'previous' | 'next'
+
+const VIEWED_WORKS_KEY = 'portfolio_viewed_works_session'
+
+function readViewedWorks(): Set<number> {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(VIEWED_WORKS_KEY) ?? '[]')
+    return new Set(Array.isArray(value) ? value.filter((id): id is number => Number.isInteger(id)) : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function mediaToPreload(work: Work): string | null {
+  return work.category === 'video' ? work.thumbnail_path : work.file_path
+}
+
 export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onMove, onUpdate, onViewsUpdate }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [navigationDirection, setNavigationDirection] = useState<NavigationDirection | null>(null)
   const [editing, setEditing] = useState<Work | null>(null)
   const [deleting, setDeleting] = useState<Work | null>(null)
-  const viewedThisPage = useRef(new Set<number>())
+  const viewedThisSession = useRef(readViewedWorks())
   const pendingViews = useRef(new Set<number>())
+  const preloadedMedia = useRef(new Set<string>())
 
   const currentIndex = selectedId == null ? -1 : works.findIndex((w) => w.id === selectedId)
   const current = currentIndex >= 0 ? works[currentIndex] : null
 
-  const show = (id: number) => {
+  const show = (id: number, direction: NavigationDirection | null = null) => {
+    setNavigationDirection(direction)
     setSelectedId(id)
-    if (shouldTrack(isAdmin) && !viewedThisPage.current.has(id) && !pendingViews.current.has(id)) {
+    if (shouldTrack(isAdmin) && !viewedThisSession.current.has(id) && !pendingViews.current.has(id)) {
       pendingViews.current.add(id)
-      trackView(getVisitorId(), id)
+      trackView(getSessionVisitorId(), id)
         .then((result) => {
-          viewedThisPage.current.add(id)
+          viewedThisSession.current.add(id)
+          try {
+            sessionStorage.setItem(VIEWED_WORKS_KEY, JSON.stringify([...viewedThisSession.current]))
+          } catch {
+            // The API also deduplicates visitor/work pairs if session storage is unavailable.
+          }
           onViewsUpdate(result.work_id, result.views)
         })
         .catch(() => {})
@@ -43,13 +68,38 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
     }
   }
   const open = (id: number) => show(id)
-  const close = () => setSelectedId(null)
+  const close = () => {
+    setSelectedId(null)
+    setNavigationDirection(null)
+  }
   const prev = () => {
-    if (currentIndex > 0) show(works[currentIndex - 1].id)
+    if (currentIndex >= 0 && works.length > 1) {
+      show(works[(currentIndex - 1 + works.length) % works.length].id, 'previous')
+    }
   }
   const next = () => {
-    if (currentIndex >= 0 && currentIndex < works.length - 1) show(works[currentIndex + 1].id)
+    if (currentIndex >= 0 && works.length > 1) {
+      show(works[(currentIndex + 1) % works.length].id, 'next')
+    }
   }
+
+  useEffect(() => {
+    if (currentIndex < 0 || works.length < 2) return
+
+    const neighborIndexes = [
+      (currentIndex + 1) % works.length,
+      (currentIndex - 1 + works.length) % works.length,
+    ]
+    for (const index of neighborIndexes) {
+      const source = mediaToPreload(works[index])
+      if (!source || preloadedMedia.current.has(source)) continue
+      preloadedMedia.current.add(source)
+      const image = new Image()
+      image.decoding = 'async'
+      image.onerror = () => preloadedMedia.current.delete(source)
+      image.src = source
+    }
+  }, [currentIndex, works])
 
   const confirmDelete = () => {
     if (deleting) onRemove(deleting.id)
@@ -81,10 +131,10 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
       {current && (
         <Modal
           onClose={close}
-          onPrev={currentIndex > 0 ? prev : undefined}
-          onNext={currentIndex < works.length - 1 ? next : undefined}
+          onPrev={works.length > 1 ? prev : undefined}
+          onNext={works.length > 1 ? next : undefined}
         >
-          <WorkView work={current} />
+          <WorkView key={current.id} work={current} transitionDirection={navigationDirection} />
         </Modal>
       )}
 

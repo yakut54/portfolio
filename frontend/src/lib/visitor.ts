@@ -1,5 +1,6 @@
 const VISITOR_KEY = 'portfolio_visitor_id'
 const OWNER_KEY = 'portfolio_owner'
+const SESSION_VISITOR_KEY = 'portfolio_session_visitor_id'
 
 function generateId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -15,6 +16,19 @@ export function getVisitorId(): string {
     localStorage.setItem(VISITOR_KEY, id)
   }
   return id
+}
+
+export function getSessionVisitorId(): string {
+  try {
+    let id = sessionStorage.getItem(SESSION_VISITOR_KEY)
+    if (!id) {
+      id = generateId()
+      sessionStorage.setItem(SESSION_VISITOR_KEY, id)
+    }
+    return id
+  } catch {
+    return getVisitorId()
+  }
 }
 
 export function markOwnerBrowser(): void {
