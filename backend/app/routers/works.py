@@ -8,10 +8,22 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
 from ..deps import require_admin
-from ..models import Category, Work
+from ..models import Category, Work, WorkView
 from ..schemas import WorkOut, WorkUpdate
 
 router = APIRouter(prefix="/api/works", tags=["works"])
+
+
+def serialize_work(work: Work, views: int) -> WorkOut:
+    return WorkOut.model_validate(work).model_copy(update={"views": views})
+
+
+def count_work_views(db: Session, work_id: int) -> int:
+    return db.scalar(
+        select(func.count())
+        .select_from(WorkView)
+        .where(WorkView.work_id == work_id)
+    ) or 0
 
 
 def save_upload(file: UploadFile, subdir: str) -> str:
@@ -36,10 +48,15 @@ def remove_file(url_path: str | None) -> None:
 
 @router.get("", response_model=list[WorkOut])
 def list_works(category: Category | None = None, db: Session = Depends(get_db)):
-    stmt = select(Work).order_by(Work.sort_order, Work.created_at.desc())
+    view_count = (
+        select(func.count(WorkView.visitor_id))
+        .where(WorkView.work_id == Work.id)
+        .scalar_subquery()
+    )
+    stmt = select(Work, view_count).order_by(Work.sort_order, Work.created_at.desc())
     if category:
         stmt = stmt.where(Work.category == category)
-    return db.scalars(stmt).all()
+    return [serialize_work(work, views) for work, views in db.execute(stmt).all()]
 
 
 @router.get("/{work_id}", response_model=WorkOut)
@@ -47,7 +64,7 @@ def get_work(work_id: int, db: Session = Depends(get_db)):
     work = db.get(Work, work_id)
     if not work:
         raise HTTPException(status_code=404, detail="Not found")
-    return work
+    return serialize_work(work, count_work_views(db, work_id))
 
 
 @router.post("", response_model=WorkOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
@@ -78,7 +95,7 @@ def create_work(
     db.add(work)
     db.commit()
     db.refresh(work)
-    return work
+    return serialize_work(work, count_work_views(db, work.id))
 
 
 @router.post("/{work_id}/move", status_code=status.HTTP_200_OK, dependencies=[Depends(require_admin)])
@@ -117,7 +134,7 @@ def update_work(work_id: int, payload: WorkUpdate, db: Session = Depends(get_db)
         setattr(work, field, value)
     db.commit()
     db.refresh(work)
-    return work
+    return serialize_work(work, count_work_views(db, work.id))
 
 
 @router.delete("/{work_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)])

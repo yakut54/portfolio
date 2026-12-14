@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import require_admin
-from ..models import Visit, Work
+from ..models import Visit, Work, WorkView
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
 
@@ -42,14 +42,21 @@ def record_visit(payload: VisitRequest, db: Session = Depends(get_db)):
 
 @router.post("/view", response_model=ViewResponse)
 def record_view(payload: ViewRequest, db: Session = Depends(get_db)):
-    views = db.execute(
-        update(Work)
-        .where(Work.id == payload.work_id)
-        .values(views=Work.views + 1)
-        .returning(Work.views)
-    ).scalar_one_or_none()
-    if views is None:
+    if db.get(Work, payload.work_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Work not found")
+
+    db.execute(
+        pg_insert(WorkView)
+        .values(visitor_id=payload.visitor_id, work_id=payload.work_id)
+        .on_conflict_do_nothing(index_elements=["visitor_id", "work_id"])
+    )
+
+    views = db.scalar(
+        select(func.count())
+        .select_from(WorkView)
+        .where(WorkView.work_id == payload.work_id)
+    ) or 0
+
     db.commit()
     return ViewResponse(work_id=payload.work_id, views=views)
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Work, WorkUpdate } from '../types/work'
 import { trackView } from '../api/client'
 import { getVisitorId, shouldTrack } from '../lib/visitor'
@@ -23,16 +23,23 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<Work | null>(null)
   const [deleting, setDeleting] = useState<Work | null>(null)
+  const viewedThisPage = useRef(new Set<number>())
+  const pendingViews = useRef(new Set<number>())
 
   const currentIndex = selectedId == null ? -1 : works.findIndex((w) => w.id === selectedId)
   const current = currentIndex >= 0 ? works[currentIndex] : null
 
   const show = (id: number) => {
     setSelectedId(id)
-    if (shouldTrack(isAdmin)) {
+    if (shouldTrack(isAdmin) && !viewedThisPage.current.has(id) && !pendingViews.current.has(id)) {
+      pendingViews.current.add(id)
       trackView(getVisitorId(), id)
-        .then((result) => onViewsUpdate(result.work_id, result.views))
+        .then((result) => {
+          viewedThisPage.current.add(id)
+          onViewsUpdate(result.work_id, result.views)
+        })
         .catch(() => {})
+        .finally(() => pendingViews.current.delete(id))
     }
   }
   const open = (id: number) => show(id)
