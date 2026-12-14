@@ -12,6 +12,7 @@ import LoginForm from './components/LoginForm'
 import ThemeToggle from './components/ThemeToggle'
 import Button from './ui/Button'
 import Icon from './ui/Icon'
+import LandingPage from './components/LandingPage'
 
 export default function App() {
   const [category, setCategory] = useState<Category>('banner')
@@ -43,6 +44,32 @@ export default function App() {
     },
     { banner: 0, video: 0, bot: 0 },
   )
+
+  if (!isAuthed) {
+    return (
+      <>
+        <LandingPage
+          works={works}
+          loading={loading}
+          error={error}
+          category={category}
+          onCategoryChange={setCategory}
+          counts={counts}
+          onViewsUpdate={updateViews}
+          onAdminLogin={() => setShowLogin(true)}
+        />
+        {showLogin && (
+          <LoginForm
+            onClose={() => setShowLogin(false)}
+            onLogin={async (p) => {
+              await login(p)
+              setShowLogin(false)
+            }}
+          />
+        )}
+      </>
+    )
+  }
 
   return (
     <div className="app">
