@@ -4,36 +4,12 @@ import LinkButton from '../ui/LinkButton'
 
 interface Props {
   work: Work
-  previewOnly?: boolean
+  isActive?: boolean
 }
 
-export default function WorkView({ work, previewOnly = false }: Props) {
+export default function WorkView({ work, isActive = true }: Props) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
-  if (previewOnly) {
-    const source = work.category === 'video' ? work.thumbnail_path : work.file_path
-    if (!source) return <div className="work-view work-view-preview" />
-    const preview = work.preview_path ?? source
-    const imageClass = work.category === 'bot' ? 'work-bot-avatar' : 'work-image'
-    return (
-      <div className="work-view work-view-preview">
-        <div className="work-media">
-          <div className={work.category === 'bot' ? 'work-bot-image-stage' : 'work-image-stage'}>
-            {!imageLoaded && preview && <img className={work.category === 'bot' ? 'work-bot-preview' : 'work-image-preview'} src={preview} alt="" />}
-            {!imageFailed && (
-              <img
-                className={`${imageClass}${imageLoaded ? ' is-loaded' : ' is-loading'}`}
-                src={source}
-                alt=""
-                onLoad={() => setImageLoaded(true)}
-                onError={() => setImageFailed(true)}
-              />
-            )}
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div className="work-view">
@@ -54,14 +30,22 @@ export default function WorkView({ work, previewOnly = false }: Props) {
             {imageFailed && <div className="work-image-error">Не удалось загрузить изображение</div>}
           </div>
         )}
-        {work.category === 'video' && (
+        {work.category === 'video' && (isActive ? (
           <video
             className="work-video"
             src={work.file_path}
             poster={work.thumbnail_path ?? undefined}
             controls
           />
-        )}
+        ) : (
+          <div className="work-video-poster-frame">
+            {work.thumbnail_path ? (
+              <img className="work-video-poster" src={work.thumbnail_path} alt="" />
+            ) : (
+              <div className="work-video-poster-placeholder" aria-hidden="true" />
+            )}
+          </div>
+        ))}
         {work.category === 'bot' && (
           <div className="work-bot">
             {work.file_path && (
@@ -90,10 +74,15 @@ export default function WorkView({ work, previewOnly = false }: Props) {
           {work.price && <span className="work-price">{work.price}</span>}
         </div>
         {work.description && <p className="work-desc">{work.description}</p>}
-        {work.category === 'bot' && work.bot_link && (
+        {work.category === 'bot' && work.bot_link && isActive && (
           <LinkButton variant="primary" href={work.bot_link} target="_blank" rel="noopener noreferrer">
             Открыть бота в MAX
           </LinkButton>
+        )}
+        {work.category === 'bot' && work.bot_link && !isActive && (
+          <span className="btn btn-primary work-cta-placeholder" aria-hidden="true">
+            Открыть бота в MAX
+          </span>
         )}
       </div>
     </div>

@@ -127,12 +127,12 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
       {current && (
         <Modal
           onClose={close}
-          previous={works.length > 1 ? <WorkView key={`${works[(currentIndex - 1 + works.length) % works.length].id}-previous`} work={works[(currentIndex - 1 + works.length) % works.length]} previewOnly /> : undefined}
-          next={works.length > 1 ? <WorkView key={`${works[(currentIndex + 1) % works.length].id}-next`} work={works[(currentIndex + 1) % works.length]} previewOnly /> : undefined}
+          previous={works.length > 1 ? <WorkView key={`${works[(currentIndex - 1 + works.length) % works.length].id}-previous`} work={works[(currentIndex - 1 + works.length) % works.length]} isActive={false} /> : undefined}
+          next={works.length > 1 ? <WorkView key={`${works[(currentIndex + 1) % works.length].id}-next`} work={works[(currentIndex + 1) % works.length]} isActive={false} /> : undefined}
           slideKey={current.id}
           onNavigate={works.length > 1 ? navigate : undefined}
         >
-          <WorkView key={`${current.id}-current`} work={current} />
+          <WorkView key={`${current.id}-current`} work={current} isActive />
         </Modal>
       )}
 

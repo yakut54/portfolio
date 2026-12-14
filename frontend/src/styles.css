@@ -608,6 +608,29 @@ body {
   border-radius: 8px;
 }
 
+.work-video-poster-frame {
+  width: 100%;
+  max-width: 720px;
+  max-height: 62vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #000;
+}
+
+.work-video-poster {
+  max-width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+}
+
+.work-video-poster-placeholder {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
 .work-bot-avatar {
   display: block;
 }
@@ -640,6 +663,11 @@ body {
   margin: 0;
   color: var(--text-muted);
   line-height: 1.5;
+}
+
+.work-cta-placeholder {
+  cursor: default;
+  pointer-events: none;
 }
 
 /* Forms */
