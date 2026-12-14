@@ -4,16 +4,39 @@ import LinkButton from '../ui/LinkButton'
 
 interface Props {
   work: Work
-  transitionDirection: 'previous' | 'next' | null
+  previewOnly?: boolean
 }
 
-export default function WorkView({ work, transitionDirection }: Props) {
+export default function WorkView({ work, previewOnly = false }: Props) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
-  const transitionClass = transitionDirection ? `work-view-enter-${transitionDirection}` : ''
+  if (previewOnly) {
+    const source = work.category === 'video' ? work.thumbnail_path : work.file_path
+    if (!source) return <div className="work-view work-view-preview" />
+    const preview = work.preview_path ?? source
+    const imageClass = work.category === 'bot' ? 'work-bot-avatar' : 'work-image'
+    return (
+      <div className="work-view work-view-preview">
+        <div className="work-media">
+          <div className={work.category === 'bot' ? 'work-bot-image-stage' : 'work-image-stage'}>
+            {!imageLoaded && preview && <img className={work.category === 'bot' ? 'work-bot-preview' : 'work-image-preview'} src={preview} alt="" />}
+            {!imageFailed && (
+              <img
+                className={`${imageClass}${imageLoaded ? ' is-loaded' : ' is-loading'}`}
+                src={source}
+                alt=""
+                onLoad={() => setImageLoaded(true)}
+                onError={() => setImageFailed(true)}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div className={`work-view ${transitionClass}`}>
+    <div className="work-view">
       <div className="work-media">
         {work.category === 'banner' && (
           <div className="work-image-stage">

@@ -1,29 +1,108 @@
-import { useEffect, useRef, type ReactNode, type TouchEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent, type TransitionEvent } from 'react'
 import Button from '../ui/Button'
 import Icon from '../ui/Icon'
 
+type SwipeDirection = 'previous' | 'next'
+
 interface Props {
   children: ReactNode
+  previous?: ReactNode
+  next?: ReactNode
+  slideKey?: number
   onClose: () => void
-  onPrev?: () => void
-  onNext?: () => void
+  onNavigate?: (direction: SwipeDirection) => void
 }
 
-export default function Modal({ children, onClose, onPrev, onNext }: Props) {
-  const touchStart = useRef<{ x: number; y: number } | null>(null)
+interface Gesture {
+  startX: number
+  startY: number
+  lastX: number
+  lastTime: number
+  velocityX: number
+  width: number
+  axis: 'pending' | 'horizontal' | 'vertical'
+}
+
+type SettleMode = 'navigate' | 'return'
+
+const FLICK_VELOCITY = 0.5 // CSS pixels per millisecond
+const SETTLE_FALLBACK_MS = 450
+
+export default function Modal({ children, previous, next, slideKey, onClose, onNavigate }: Props) {
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const gesture = useRef<Gesture | null>(null)
+  const settleMode = useRef<SettleMode | null>(null)
+  const settleDirection = useRef<SwipeDirection | null>(null)
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const navigationLocked = useRef(false)
+  const onNavigateRef = useRef(onNavigate)
+  const onCloseRef = useRef(onClose)
+  const previousSlideKey = useRef(slideKey)
+  const finishSettleRef = useRef<() => void>(() => {})
+  const [dragOffset, setDragOffset] = useState(0)
+  const [isDragging, setIsDragging] = useState(false)
+  const [isSettlingBack, setIsSettlingBack] = useState(false)
+  const [disableTransition, setDisableTransition] = useState(false)
+  const canNavigate = Boolean(onNavigate && previous && next)
+
+  onNavigateRef.current = onNavigate
+  onCloseRef.current = onClose
+
+  const clearSettleTimer = () => {
+    if (settleTimer.current) clearTimeout(settleTimer.current)
+    settleTimer.current = null
+  }
+
+  const finishSettle = useCallback(() => {
+    const mode = settleMode.current
+    if (!mode) return
+    clearSettleTimer()
+    settleMode.current = null
+    navigationLocked.current = false
+    setIsDragging(false)
+    setIsSettlingBack(false)
+
+    if (mode === 'navigate' && settleDirection.current) {
+      const direction = settleDirection.current
+      settleDirection.current = null
+      onNavigateRef.current?.(direction)
+      return
+    }
+
+    settleDirection.current = null
+    setDragOffset(0)
+  }, [])
+
+  finishSettleRef.current = finishSettle
+
+  useLayoutEffect(() => {
+    if (previousSlideKey.current === slideKey) return
+    previousSlideKey.current = slideKey
+    clearSettleTimer()
+    gesture.current = null
+    settleMode.current = null
+    settleDirection.current = null
+    navigationLocked.current = false
+    setIsDragging(false)
+    setIsSettlingBack(false)
+    setDisableTransition(true)
+    setDragOffset(0)
+    const frame = requestAnimationFrame(() => setDisableTransition(false))
+    return () => cancelAnimationFrame(frame)
+  }, [slideKey])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current()
       const target = e.target
       if (target instanceof HTMLElement && target.closest('input, textarea, select, video, audio, [contenteditable="true"]')) return
-      if (e.key === 'ArrowLeft' && onPrev) {
+      if (e.key === 'ArrowLeft' && canNavigate) {
         e.preventDefault()
-        onPrev()
+        settleTo('previous')
       }
-      if (e.key === 'ArrowRight' && onNext) {
+      if (e.key === 'ArrowRight' && canNavigate) {
         e.preventDefault()
-        onNext()
+        settleTo('next')
       }
     }
     document.addEventListener('keydown', onKey)
@@ -31,32 +110,137 @@ export default function Modal({ children, onClose, onPrev, onNext }: Props) {
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
+      clearSettleTimer()
     }
-  }, [onClose, onPrev, onNext])
+  }, [canNavigate])
+
+  function settleTo(direction: SwipeDirection) {
+    if (!canNavigate || navigationLocked.current) return
+    const width = viewportRef.current?.clientWidth ?? 0
+    if (!width) {
+      onNavigateRef.current?.(direction)
+      return
+    }
+    navigationLocked.current = true
+    settleMode.current = 'navigate'
+    settleDirection.current = direction
+    setIsDragging(false)
+    setIsSettlingBack(false)
+    setDragOffset(direction === 'next' ? -width : width)
+    clearSettleTimer()
+    settleTimer.current = setTimeout(() => finishSettleRef.current(), SETTLE_FALLBACK_MS)
+  }
+
+  const settleBack = () => {
+    if (Math.abs(dragOffset) < 1) {
+      setIsDragging(false)
+      setIsSettlingBack(false)
+      return
+    }
+    navigationLocked.current = true
+    settleMode.current = 'return'
+    settleDirection.current = null
+    setIsDragging(false)
+    setIsSettlingBack(true)
+    setDragOffset(0)
+    clearSettleTimer()
+    settleTimer.current = setTimeout(() => finishSettleRef.current(), SETTLE_FALLBACK_MS)
+  }
 
   const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-    if (!onPrev || !onNext || e.touches.length !== 1) {
-      touchStart.current = null
+    if (!canNavigate || navigationLocked.current || e.touches.length !== 1) {
+      gesture.current = null
       return
     }
     const target = e.target
     if (target instanceof Element && target.closest('button, a, input, textarea, select, video, audio, [data-swipe-ignore]')) {
-      touchStart.current = null
+      gesture.current = null
       return
     }
-    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+    const { clientX: x, clientY: y } = e.touches[0]
+    gesture.current = {
+      startX: x,
+      startY: y,
+      lastX: x,
+      lastTime: performance.now(),
+      velocityX: 0,
+      width: viewportRef.current?.clientWidth ?? e.currentTarget.clientWidth,
+      axis: 'pending',
+    }
+  }
+
+  const onTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    const active = gesture.current
+    if (!active || e.touches.length !== 1) return
+
+    const point = e.touches[0]
+    const deltaX = point.clientX - active.startX
+    const deltaY = point.clientY - active.startY
+    if (active.axis === 'pending') {
+      if (Math.abs(deltaY) > Math.abs(deltaX)) {
+        active.axis = 'vertical'
+        return
+      }
+      if (Math.abs(deltaX) < 1) return
+      active.axis = 'horizontal'
+      setIsDragging(true)
+    }
+    if (active.axis !== 'horizontal') return
+    if (Math.abs(deltaY) > Math.abs(deltaX)) {
+      active.axis = 'vertical'
+      settleBack()
+      return
+    }
+
+    const now = performance.now()
+    const elapsed = Math.max(1, now - active.lastTime)
+    active.velocityX = (point.clientX - active.lastX) / elapsed
+    active.lastX = point.clientX
+    active.lastTime = now
+    setDragOffset(deltaX)
   }
 
   const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
-    const start = touchStart.current
-    touchStart.current = null
-    if (!start || e.changedTouches.length !== 1 || !onPrev || !onNext) return
+    const active = gesture.current
+    gesture.current = null
+    if (!active || active.axis !== 'horizontal' || e.changedTouches.length !== 1) {
+      if (isDragging) settleBack()
+      return
+    }
 
-    const deltaX = e.changedTouches[0].clientX - start.x
-    const deltaY = e.changedTouches[0].clientY - start.y
-    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return
-    if (deltaX < 0) onNext()
-    else onPrev()
+    const point = e.changedTouches[0]
+    const deltaX = point.clientX - active.startX
+    const deltaY = point.clientY - active.startY
+    if (Math.abs(deltaY) > Math.abs(deltaX)) {
+      settleBack()
+      return
+    }
+
+    const distance = Math.abs(deltaX)
+    const width = Math.max(1, active.width)
+    const now = performance.now()
+    const elapsed = Math.max(1, now - active.lastTime)
+    const finalVelocity = (point.clientX - active.lastX) / elapsed
+    const recentVelocity = now - active.lastTime <= 100 ? active.velocityX : 0
+    const velocity = Math.abs(finalVelocity) >= FLICK_VELOCITY ? finalVelocity : recentVelocity
+    const passedDistance = distance > width * 0.5
+    const flicked = distance >= width * 0.2 && Math.abs(velocity) >= FLICK_VELOCITY
+
+    if (passedDistance || flicked) {
+      settleTo(deltaX < 0 ? 'next' : 'previous')
+    } else {
+      settleBack()
+    }
+  }
+
+  const onTouchCancel = () => {
+    gesture.current = null
+    if (isDragging) settleBack()
+  }
+
+  const onTrackTransitionEnd = (e: TransitionEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || e.propertyName !== 'transform') return
+    finishSettle()
   }
 
   return (
@@ -65,23 +249,35 @@ export default function Modal({ children, onClose, onPrev, onNext }: Props) {
         className="modal"
         onClick={(e) => e.stopPropagation()}
         onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        onTouchCancel={() => { touchStart.current = null }}
+        onTouchCancel={onTouchCancel}
       >
         <Button type="button" variant="bare" className="modal-close" onClick={onClose} aria-label="Закрыть">
           <Icon name="x" />
         </Button>
-        {onPrev && (
-          <Button type="button" variant="bare" className="modal-nav prev" onClick={onPrev} aria-label="Назад">
-            <Icon name="chevron-left" />
-          </Button>
+        {canNavigate && (
+          <>
+            <Button type="button" variant="bare" className="modal-nav prev" onClick={() => settleTo('previous')} aria-label="Назад">
+              <Icon name="chevron-left" />
+            </Button>
+            <Button type="button" variant="bare" className="modal-nav next" onClick={() => settleTo('next')} aria-label="Вперёд">
+              <Icon name="chevron-right" />
+            </Button>
+            <div className="modal-slideshow-viewport" ref={viewportRef}>
+              <div
+                className={`modal-slideshow-track${isDragging ? ' is-dragging' : ''}${isSettlingBack ? ' is-settling-back' : ''}${disableTransition ? ' no-transition' : ''}`}
+                style={{ '--drag-offset': `${dragOffset}px` } as CSSProperties}
+                onTransitionEnd={onTrackTransitionEnd}
+              >
+                <div className="modal-slide" aria-hidden="true">{previous}</div>
+                <div className="modal-slide">{children}</div>
+                <div className="modal-slide" aria-hidden="true">{next}</div>
+              </div>
+            </div>
+          </>
         )}
-        {onNext && (
-          <Button type="button" variant="bare" className="modal-nav next" onClick={onNext} aria-label="Вперёд">
-            <Icon name="chevron-right" />
-          </Button>
-        )}
-        {children}
+        {!canNavigate && children}
       </div>
     </div>
   )

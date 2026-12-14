@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Work, WorkUpdate } from '../types/work'
-import { trackView } from '../api/client'
+import { trackView as sendTrackView } from '../api/client'
 import { getSessionVisitorId, shouldTrack } from '../lib/visitor'
 import WorkCard from './WorkCard'
 import Modal from './Modal'
@@ -38,7 +38,6 @@ function mediaToPreload(work: Work): string | null {
 
 export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onMove, onUpdate, onViewsUpdate }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [navigationDirection, setNavigationDirection] = useState<NavigationDirection | null>(null)
   const [editing, setEditing] = useState<Work | null>(null)
   const [deleting, setDeleting] = useState<Work | null>(null)
   const viewedThisSession = useRef(readViewedWorks())
@@ -48,12 +47,10 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
   const currentIndex = selectedId == null ? -1 : works.findIndex((w) => w.id === selectedId)
   const current = currentIndex >= 0 ? works[currentIndex] : null
 
-  const show = (id: number, direction: NavigationDirection | null = null) => {
-    setNavigationDirection(direction)
-    setSelectedId(id)
+  const recordView = (id: number) => {
     if (shouldTrack(isAdmin) && !viewedThisSession.current.has(id) && !pendingViews.current.has(id)) {
       pendingViews.current.add(id)
-      trackView(getSessionVisitorId(), id)
+      sendTrackView(getSessionVisitorId(), id)
         .then((result) => {
           viewedThisSession.current.add(id)
           try {
@@ -67,20 +64,19 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
         .finally(() => pendingViews.current.delete(id))
     }
   }
-  const open = (id: number) => show(id)
+  const open = (id: number) => {
+    setSelectedId(id)
+    recordView(id)
+  }
   const close = () => {
     setSelectedId(null)
-    setNavigationDirection(null)
   }
-  const prev = () => {
-    if (currentIndex >= 0 && works.length > 1) {
-      show(works[(currentIndex - 1 + works.length) % works.length].id, 'previous')
-    }
-  }
-  const next = () => {
-    if (currentIndex >= 0 && works.length > 1) {
-      show(works[(currentIndex + 1) % works.length].id, 'next')
-    }
+  const navigate = (direction: NavigationDirection) => {
+    if (currentIndex < 0 || works.length < 2) return
+    const offset = direction === 'next' ? 1 : -1
+    const target = works[(currentIndex + offset + works.length) % works.length]
+    setSelectedId(target.id)
+    recordView(target.id)
   }
 
   useEffect(() => {
@@ -131,10 +127,12 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
       {current && (
         <Modal
           onClose={close}
-          onPrev={works.length > 1 ? prev : undefined}
-          onNext={works.length > 1 ? next : undefined}
+          previous={works.length > 1 ? <WorkView key={`${works[(currentIndex - 1 + works.length) % works.length].id}-previous`} work={works[(currentIndex - 1 + works.length) % works.length]} previewOnly /> : undefined}
+          next={works.length > 1 ? <WorkView key={`${works[(currentIndex + 1) % works.length].id}-next`} work={works[(currentIndex + 1) % works.length]} previewOnly /> : undefined}
+          slideKey={current.id}
+          onNavigate={works.length > 1 ? navigate : undefined}
         >
-          <WorkView key={current.id} work={current} transitionDirection={navigationDirection} />
+          <WorkView key={`${current.id}-current`} work={current} />
         </Modal>
       )}
 
