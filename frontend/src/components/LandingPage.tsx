@@ -1,9 +1,57 @@
+import { useEffect, useRef, useState, type AnchorHTMLAttributes, type CSSProperties, type RefObject } from 'react'
 import type { Category, Work, WorkUpdate } from '../types/work'
 import LinkButton from '../ui/LinkButton'
 import TabsBar from './TabsBar'
 import WorkGrid from './WorkGrid'
 
 const CONTACT_URL = 'https://max.ru/u/f9LHodD0cOI4w4YAUkqB98iFMtFOpdtXKKBGYR50CdUr_omYikBpldSzl1w'
+
+// Each banner in the strip is a separate image, so the strip stays short on mobile.
+const SHOWCASE_LIMIT = 6
+// Two or three cards on a loop read as a glitch rather than a strip.
+const SHOWCASE_LOOP_MIN = 4
+
+const SERVICES: { category: Category; index: string; title: string; text: string; price: string; link: string }[] = [
+  {
+    category: 'banner',
+    index: '01',
+    title: 'Баннер для объявления',
+    text: 'Ваш текст — в одну картинку: что предлагаете, на каких условиях, как связаться. Всё на одном экране телефона.',
+    price: 'от 500 ₽',
+    link: 'Посмотреть баннеры',
+  },
+  {
+    category: 'video',
+    index: '02',
+    title: 'Рекламное видео',
+    text: 'Показывает предложение в движении — для группы, канала или рекламы. Вертикальное и горизонтальное.',
+    price: 'от 2 000 ₽',
+    link: 'Посмотреть видео',
+  },
+  {
+    category: 'bot',
+    index: '03',
+    title: 'Бот для MAX',
+    text: 'Отвечает на частые вопросы и принимает заявки, пока вы работаете. Круглосуточно, без установки.',
+    price: 'от 5 000 ₽',
+    link: 'Посмотреть ботов',
+  },
+]
+
+const STEPS = [
+  {
+    title: 'Напишите в MAX',
+    text: 'Расскажите, чем занимаетесь и что нужно оформить. Хватит пары предложений.',
+  },
+  {
+    title: 'Согласуем цену и срок',
+    text: 'Обсудим формат и содержание. Стоимость назову до начала работы.',
+  },
+  {
+    title: 'Забирайте готовое',
+    text: 'Пришлю файл, готовый к публикации: баннер — за день, видео — от двух, бот — от четырёх.',
+  },
+]
 
 interface Props {
   works: Work[]
@@ -16,6 +64,121 @@ interface Props {
   onAdminLogin: () => void
 }
 
+function cssVar(name: string, value: string): CSSProperties {
+  return { [name]: value } as CSSProperties
+}
+
+function ContactButton({ className = '', ...rest }: AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return (
+    <LinkButton
+      variant="bare"
+      className={`landing-button landing-button-amber ${className}`.trim()}
+      href={CONTACT_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      {...rest}
+    >
+      Написать в MAX
+    </LinkButton>
+  )
+}
+
+// A block below the fold is hidden only once the observer has seen it off-screen,
+// so content stays visible when the observer is missing or motion is reduced.
+function useReveal(root: RefObject<HTMLElement>) {
+  useEffect(() => {
+    const node = root.current
+    if (!node || typeof IntersectionObserver === 'undefined') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.classList.toggle('is-pending', !entry.isIntersecting)
+          if (entry.isIntersecting) observer.unobserve(entry.target)
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    )
+    node.querySelectorAll('[data-reveal]').forEach((element) => observer.observe(element))
+    return () => observer.disconnect()
+  }, [root])
+}
+
+// The mobile button waits until the hero, which has a button of its own, is out of the way.
+function usePastHero(hero: RefObject<HTMLElement>) {
+  const [past, setPast] = useState(false)
+
+  useEffect(() => {
+    const node = hero.current
+    if (!node) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setPast(true)
+      return
+    }
+    const observer = new IntersectionObserver(([entry]) => setPast(!entry.isIntersecting))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [hero])
+
+  return past
+}
+
+function Showcase({ works, loading }: { works: Work[]; loading: boolean }) {
+  const items = works
+    .filter((work) => work.category === 'banner' && Boolean(work.preview_path ?? work.file_path))
+    .slice(0, SHOWCASE_LIMIT)
+
+  if (items.length === 0) {
+    return (
+      <div className="landing-showcase" aria-hidden="true">
+        {loading ? (
+          <div className="landing-skeleton">
+            {['1', '0.75', '0.56', '1', '0.75'].map((ratio) => (
+              <span key={ratio} style={cssVar('--lp-ratio', ratio)} />
+            ))}
+          </div>
+        ) : (
+          <div className="landing-showcase-empty">Работы скоро появятся</div>
+        )}
+      </div>
+    )
+  }
+
+  const renderItems = (copy: string) =>
+    items.map((work, index) => (
+      <img
+        key={`${copy}-${work.id}`}
+        className="landing-showcase-item"
+        src={work.preview_path ?? work.file_path}
+        alt=""
+        loading={index < 2 ? 'eager' : 'lazy'}
+        decoding="async"
+        style={cssVar('--lp-ratio', work.width && work.height ? `${work.width} / ${work.height}` : '1')}
+      />
+    ))
+
+  return (
+    <div className="landing-showcase" aria-hidden="true">
+      {items.length >= SHOWCASE_LOOP_MIN ? (
+        <div className="landing-marquee">
+          <div className="landing-marquee-track" style={cssVar('--lp-mq-duration', `${items.length * 4.5}s`)}>
+            {renderItems('first')}
+            {renderItems('second')}
+          </div>
+        </div>
+      ) : (
+        <div className="landing-showcase-row">{renderItems('first')}</div>
+      )}
+    </div>
+  )
+}
+
+function servicePreview(works: Work[], category: Category): string | null {
+  const work = works.find((item) => item.category === category)
+  return work ? work.preview_path ?? work.thumbnail_path ?? work.file_path : null
+}
+
 export default function LandingPage({
   works,
   loading,
@@ -26,126 +189,139 @@ export default function LandingPage({
   onViewsUpdate,
   onAdminLogin,
 }: Props) {
-  const featuredBanner = works.find((work) => work.category === 'banner')
+  const rootRef = useRef<HTMLElement>(null)
+  const heroRef = useRef<HTMLElement>(null)
+  useReveal(rootRef)
+  const pastHero = usePastHero(heroRef)
 
   return (
-    <main className="landing-shell">
+    <main className="landing-shell" ref={rootRef}>
       <header className="landing-header">
-        <a className="landing-brand" href="#top" aria-label="На главную">
-          <span className="landing-brand-mark" aria-hidden="true">Д</span>
-          <span>
-            <strong>Дизайн для дела</strong>
-            <small>Баннеры · видео · боты</small>
-          </span>
-        </a>
-        <nav className="landing-nav" aria-label="Навигация по странице">
-          <a href="#services">Услуги</a>
-          <a href="#works">Работы</a>
-          <a href="#process">Как заказать</a>
-        </nav>
-        <LinkButton className="landing-header-cta" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">
-          Обсудить задачу <span aria-hidden="true">↗</span>
-        </LinkButton>
-        <button className="landing-login" type="button" onClick={onAdminLogin} aria-label="Вход для владельца">
-          Вход
-        </button>
+        <div className="landing-header-inner">
+          <a className="landing-brand" href="#top" aria-label="Дизайн для дела — на главную">
+            <span className="landing-brand-mark" aria-hidden="true">Д</span>
+            <span>
+              <strong>Дизайн для дела</strong>
+              <small>Баннеры · видео · боты</small>
+            </span>
+          </a>
+          <nav className="landing-nav" aria-label="Навигация по странице">
+            <a href="#services">Услуги</a>
+            <a href="#works">Работы</a>
+            <a href="#process">Как заказать</a>
+          </nav>
+          <div className="landing-header-actions">
+            <ContactButton className="landing-header-cta" />
+            <button className="landing-login" type="button" onClick={onAdminLogin}>
+              Вход
+            </button>
+          </div>
+        </div>
       </header>
 
-      <div className="landing-content" id="top">
-        <section className="landing-hero" aria-labelledby="hero-title">
-          <div className="landing-hero-copy">
-            <p className="landing-kicker"><span /> Для специалистов и малого бизнеса</p>
-            <h1 id="hero-title">Из объявления — в <em>понятный баннер.</em></h1>
+      <div id="top">
+        <section className="landing-hero" aria-labelledby="hero-title" ref={heroRef}>
+          <div className="landing-hero-inner">
+            <p className="landing-kicker">Для специалистов и малого бизнеса</p>
+            <h1 id="hero-title">
+              Баннер, который
+              <br />
+              <mark>
+                останавливает
+                <br />
+                палец
+              </mark>
+            </h1>
             <p className="landing-hero-lead">
-              Оформлю объявление об услуге, перевозках, вакансии или бизнесе в понятный баннер.
-              Также делаю рекламные видео и ботов.
+              В ленте на объявление есть пара секунд. Соберу ваше предложение в картинку, которую замечают:
+              услуга, условия, контакт.
             </p>
             <div className="landing-hero-actions">
-              <LinkButton className="landing-button landing-button-primary" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">
-                Обсудить свою задачу <span aria-hidden="true">↗</span>
-              </LinkButton>
-              <a className="landing-text-link" href="#works">Смотреть работы <span aria-hidden="true">↓</span></a>
+              <ContactButton />
+              <a className="landing-text-link" href="#works">
+                Смотреть работы <span aria-hidden="true">↓</span>
+              </a>
             </div>
-            <p className="landing-hero-note">Расскажите, чем занимаетесь — подберём подходящий формат.</p>
+            <p className="landing-hero-note">Опишете задачу — назову цену и срок до начала работы.</p>
           </div>
-
-          <div className="landing-hero-art" aria-label="Что важно показать в объявлении">
-            {featuredBanner?.file_path ? (
-              <div className="landing-featured-work">
-                <div className="landing-art-label"><span className="landing-art-dot" /> Пример работы</div>
-                <img src={featuredBanner.preview_path ?? featuredBanner.file_path} alt={featuredBanner.title} />
-                <p>{featuredBanner.title}</p>
-              </div>
-            ) : (
-              <div className="landing-message-card">
-                <div className="landing-art-label"><span className="landing-art-dot" /> Хорошее объявление отвечает на три вопроса</div>
-                <div className="landing-message-row"><span>01</span><strong>Что вы предлагаете?</strong><b aria-hidden="true">↗</b></div>
-                <div className="landing-message-row"><span>02</span><strong>Для кого и где?</strong><b aria-hidden="true">↗</b></div>
-                <div className="landing-message-row"><span>03</span><strong>Как с вами связаться?</strong><b aria-hidden="true">↗</b></div>
-                <div className="landing-art-foot">Суть · условия · контакт</div>
-              </div>
-            )}
-            <span className="landing-art-sticker" aria-hidden="true">Ясно<br />по делу</span>
-          </div>
+          <Showcase works={works} loading={loading} />
         </section>
 
-        <div className="landing-points" aria-label="Преимущества оформления">
-          <div><span>01</span><strong>Суть — на виду</strong></div>
-          <div><span>02</span><strong>Контакты — под рукой</strong></div>
-          <div><span>03</span><strong>Макет готов к публикации</strong></div>
-        </div>
-
-        <section className="landing-section landing-problem" aria-labelledby="problem-title">
-          <div className="landing-section-heading">
-            <p className="landing-eyebrow">Знакомая ситуация?</p>
-            <h2 id="problem-title">Хорошую услугу легко пролистать, если в объявлении трудно разобраться.</h2>
-          </div>
-          <div className="landing-problem-copy">
-            <p>Соберу важное в ясную подачу: чем вы занимаетесь, где работаете, какие условия и куда обратиться.</p>
-            <p className="landing-muted">Аккуратный макет, в котором ключевая информация собрана и легко читается.</p>
+        <section className="landing-facts" aria-label="Сроки изготовления">
+          <div className="landing-facts-inner">
+            <div className="landing-fact">
+              <span className="landing-fact-value">1 день</span>
+              <span className="landing-fact-label">баннер</span>
+            </div>
+            <div className="landing-fact">
+              <span className="landing-fact-value">от 2 дней</span>
+              <span className="landing-fact-label">
+                видео <small>при готовых материалах</small>
+              </span>
+            </div>
+            <div className="landing-fact">
+              <span className="landing-fact-value">от 4 дней</span>
+              <span className="landing-fact-label">бот</span>
+            </div>
           </div>
         </section>
 
         <section className="landing-section" id="services" aria-labelledby="services-title">
-          <div className="landing-section-heading landing-section-heading-row">
+          <div className="landing-section-heading landing-section-heading-row" data-reveal>
             <div>
-              <p className="landing-eyebrow">Чем могу помочь</p>
-              <h2 id="services-title">Формат под вашу задачу</h2>
+              <p className="landing-eyebrow">Услуги</p>
+              <h2 id="services-title">Три формата, чтобы вас заметили</h2>
             </div>
-            <p>Начнём с того, что нужно вашему делу сейчас.</p>
+            <p className="landing-section-note">Не знаете, что подойдёт? Напишите — подскажу.</p>
           </div>
           <div className="landing-services">
-            <article className="landing-service landing-service-main">
-              <div className="landing-service-top"><span>01 / Основное</span><span aria-hidden="true">↗</span></div>
-              <h3>Баннеры для объявлений</h3>
-              <p>Превращу текст в понятный макет: услуга, важные условия и контакты — без визуального шума.</p>
-              <span className="landing-service-price">от 500 ₽</span>
-              <a href="#works" onClick={() => onCategoryChange('banner')}>Посмотреть баннеры <span aria-hidden="true">→</span></a>
-            </article>
-            <article className="landing-service">
-              <div className="landing-service-top"><span>02 / Видео</span><span aria-hidden="true">↗</span></div>
-              <h3>Рекламные видео</h3>
-              <p>Покажу предложение в движении — для короткого ролика или более подробной презентации.</p>
-              <span className="landing-service-price">от 2 000 ₽</span>
-              <a href="#works" onClick={() => onCategoryChange('video')}>Посмотреть видео <span aria-hidden="true">→</span></a>
-            </article>
-            <article className="landing-service">
-              <div className="landing-service-top"><span>03 / Автоматизация</span><span aria-hidden="true">↗</span></div>
-              <h3>Боты для бизнеса</h3>
-              <p>Помогу автоматизировать типовые ответы и приём обращений, чтобы клиенту было проще сделать следующий шаг.</p>
-              <span className="landing-service-price">от 5 000 ₽</span>
-              <a href="#works" onClick={() => onCategoryChange('bot')}>Посмотреть ботов <span aria-hidden="true">→</span></a>
-            </article>
+            {SERVICES.map((service, index) => {
+              const preview = servicePreview(works, service.category)
+              return (
+                <div
+                  className="landing-service-slot"
+                  data-reveal
+                  key={service.category}
+                  style={cssVar('--lp-delay', `${index * 80}ms`)}
+                >
+                  <article className={`landing-service${index === 0 ? ' landing-service-dark' : ''}`}>
+                    <div className="landing-service-media">
+                      {preview ? (
+                        <img src={preview} alt="" loading="lazy" decoding="async" />
+                      ) : (
+                        <span className="landing-service-media-empty" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="landing-service-body">
+                      <p className="landing-service-index">{service.index}</p>
+                      <h3>{service.title}</h3>
+                      <p className="landing-service-text">{service.text}</p>
+                      <div className="landing-service-foot">
+                        <span className="landing-service-price">{service.price}</span>
+                        <LinkButton
+                          variant="bare"
+                          className="landing-service-link"
+                          href="#works"
+                          onClick={() => onCategoryChange(service.category)}
+                        >
+                          {service.link} <span aria-hidden="true">→</span>
+                        </LinkButton>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              )
+            })}
           </div>
         </section>
 
         <section className="landing-section landing-works" id="works" aria-labelledby="works-title">
-          <div className="landing-section-heading landing-section-heading-row">
+          <div className="landing-section-heading landing-section-heading-row" data-reveal>
             <div>
-              <p className="landing-eyebrow">Примеры</p>
-              <h2 id="works-title">Работы</h2>
+              <p className="landing-eyebrow">Работы</p>
+              <h2 id="works-title">Смотрите, как это выглядит</h2>
             </div>
-            <p>Выберите формат и посмотрите, как он выглядит.</p>
+            <p className="landing-section-note">Выберите формат и нажмите на картинку.</p>
           </div>
           <div className="landing-work-filters">
             <TabsBar active={category} counts={counts} onChange={onCategoryChange} />
@@ -162,35 +338,54 @@ export default function LandingPage({
           />
         </section>
 
-        <section className="landing-section landing-process" id="process" aria-labelledby="process-title">
-          <div className="landing-section-heading">
-            <p className="landing-eyebrow">Просто начать</p>
-            <h2 id="process-title">От вашей идеи до готового макета</h2>
-          </div>
-          <div className="landing-process-steps">
-            <article><span>01</span><h3>Расскажите о задаче</h3><p>Пришлите текст объявления, чем занимаетесь и какие детали важно показать.</p></article>
-            <article><span>02</span><h3>Согласуем решение</h3><p>Определим формат, содержание и стоимость до начала работы.</p></article>
-            <article><span>03</span><h3>Получите готовый материал</h3><p>Подготовлю файл, который можно использовать в ваших публикациях.</p></article>
-          </div>
-        </section>
+        <div className="landing-process-band">
+          <section className="landing-section" id="process" aria-labelledby="process-title">
+            <div className="landing-section-heading" data-reveal>
+              <p className="landing-eyebrow">Как заказать</p>
+              <h2 id="process-title">Три шага до готовой работы</h2>
+            </div>
+            <ol className="landing-steps" role="list">
+              {STEPS.map((step, index) => (
+                <li
+                  className="landing-step"
+                  data-reveal
+                  key={step.title}
+                  style={cssVar('--lp-delay', `${index * 80}ms`)}
+                >
+                  <span className="landing-step-num" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <div className="landing-step-body">
+                    <h3>{step.title}</h3>
+                    <p>{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
 
-        <section className="landing-contact" aria-labelledby="contact-title">
-          <div>
-            <p className="landing-eyebrow">Есть задача?</p>
-            <h2 id="contact-title">Обсудим, как лучше показать ваше дело.</h2>
-            <p>Напишите, чем занимаетесь и что хотите оформить. Я предложу подходящий формат и назову стоимость до начала работы.</p>
-          </div>
-          <LinkButton className="landing-button landing-button-light" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">
-            Написать по задаче <span aria-hidden="true">↗</span>
-          </LinkButton>
+        <section className="landing-contact" aria-labelledby="contact-title" data-reveal>
+          <p className="landing-eyebrow">Есть задача?</p>
+          <h2 id="contact-title">Ваше объявление стоит того, чтобы его заметили</h2>
+          <p className="landing-contact-text">Напишите, чем занимаетесь. Назову цену и срок до начала работы.</p>
+          <ContactButton />
         </section>
 
         <footer className="landing-footer">
           <span>Дизайн для дела · Баннеры · Видео · Боты</span>
           <a href="#top">Наверх ↑</a>
-          <button type="button" onClick={onAdminLogin}>Вход для владельца</button>
+          <button type="button" onClick={onAdminLogin}>
+            Вход для владельца
+          </button>
         </footer>
       </div>
+
+      <ContactButton
+        className={`landing-mobile-cta${pastHero ? ' is-visible' : ''}`}
+        tabIndex={pastHero ? undefined : -1}
+        aria-hidden={pastHero ? undefined : true}
+      />
     </main>
   )
 }
