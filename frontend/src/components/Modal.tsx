@@ -133,7 +133,8 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
     settleDirection.current = direction
     const targetSlide = direction === 'next' ? nextSlideRef.current : previousSlideRef.current
     const targetHeight = targetSlide?.getBoundingClientRect().height
-    if (targetHeight) setViewportHeight(targetHeight)
+    const currentHeight = currentSlideRef.current?.getBoundingClientRect().height
+    if (targetHeight && currentHeight) setViewportHeight(Math.max(currentHeight, targetHeight))
     setIsDragging(false)
     setIsSettlingBack(false)
     setDragOffset(direction === 'next' ? -width : width)
@@ -209,12 +210,11 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
     active.velocityX = (point.clientX - active.lastX) / elapsed
     active.lastX = point.clientX
     active.lastTime = now
-    const progress = Math.min(1, Math.abs(deltaX) / Math.max(1, active.width))
     const targetSlide = deltaX < 0 ? nextSlideRef.current : previousSlideRef.current
     const currentHeight = currentSlideRef.current?.getBoundingClientRect().height
     const targetHeight = targetSlide?.getBoundingClientRect().height
     if (currentHeight && targetHeight) {
-      setViewportHeight(currentHeight + (targetHeight - currentHeight) * progress)
+      setViewportHeight(Math.max(currentHeight, targetHeight))
     }
     setDragOffset(deltaX)
   }
