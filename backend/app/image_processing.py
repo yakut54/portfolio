@@ -26,7 +26,7 @@ def _encode_webp(image: Image.Image, max_bytes: int) -> bytes:
         )
 
 
-def process_image_bytes(source: bytes) -> tuple[bytes, bytes]:
+def process_image_bytes(source: bytes) -> tuple[bytes, bytes, int, int]:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -55,11 +55,12 @@ def process_image_bytes(source: bytes) -> tuple[bytes, bytes]:
     if not source:
         raise HTTPException(status_code=422, detail="Загружен пустой файл изображения")
 
-    return (
-        _encode_webp(image, settings.image_max_bytes),
-        _encode_webp(image, settings.image_preview_max_bytes),
-    )
+    main = _encode_webp(image, settings.image_max_bytes)
+    preview = _encode_webp(image, settings.image_preview_max_bytes)
+    with Image.open(BytesIO(main)) as saved_image:
+        width, height = saved_image.size
+    return main, preview, width, height
 
 
-def process_image_upload(file: UploadFile) -> tuple[bytes, bytes]:
+def process_image_upload(file: UploadFile) -> tuple[bytes, bytes, int, int]:
     return process_image_bytes(file.file.read())

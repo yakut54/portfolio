@@ -37,19 +37,18 @@ def save_webp(data: bytes, category: Category) -> str:
     return f"/media/{category.value}/{name}"
 
 
-def needs_migration(path: str, preview_path: str | None, require_preview: bool) -> bool:
+def webp_dimensions(path: Path) -> tuple[int, int] | None:
     try:
-        image_path = media_file(path)
-        if not valid_webp(image_path, settings.image_max_bytes):
-            return True
-        if require_preview:
-            if not preview_path:
-                return True
-            preview = media_file(preview_path)
-            return not valid_webp(preview, settings.image_preview_max_bytes)
-        return False
+        if path.suffix.lower() != ".webp":
+            return None
+        with Image.open(path) as image:
+            if image.format != "WEBP":
+                return None
+            size = image.size
+            image.verify()
+        return size
     except (OSError, SyntaxError, UnidentifiedImageError, ValueError):
-        return True
+        return None
 
 
 def valid_webp(path: Path, max_bytes: int) -> bool:
@@ -67,7 +66,8 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="Записать WebP файлы и обновить БД")
     args = parser.parse_args()
 
-    pending: list[tuple[Work, str, bytes, bytes, bool]] = []
+    pending: list[tuple[Work, str, bytes, bytes, bool, int, int]] = []
+    dimension_updates: list[tuple[Work, int, int]] = []
     created_paths: list[str] = []
     committed = False
     with SessionLocal() as db:
@@ -78,20 +78,25 @@ def main() -> int:
                 source_url = work.thumbnail_path if is_video else work.file_path
                 if not source_url:
                     continue
-                if not needs_migration(source_url, work.preview_path, require_preview=True):
-                    continue
                 source_path = media_file(source_url)
-                main_bytes, preview_bytes = process_image_bytes(source_path.read_bytes())
-                pending.append((work, source_url, main_bytes, preview_bytes, is_video))
+                dimensions = webp_dimensions(source_path)
+                if dimensions:
+                    width, height = dimensions
+                    if (work.width, work.height) != (width, height):
+                        dimension_updates.append((work, width, height))
+                    continue
+                main_bytes, preview_bytes, width, height = process_image_bytes(source_path.read_bytes())
+                pending.append((work, source_url, main_bytes, preview_bytes, is_video, width, height))
 
             print(f"Работ в БД: {len(works)}; изображений требуют миграции: {len(pending)}")
-            for work, source_url, _, _, _ in pending:
+            for work, source_url, _, _, _, _, _ in pending:
                 print(f"  work_id={work.id}: {source_url}")
+            print(f"Dimensions requiring update: {len(dimension_updates)}")
             if not args.apply:
                 print("Режим просмотра: изменений на диске и в БД не сделано. Для применения передайте --apply.")
                 return 0
 
-            for work, source_url, main_bytes, preview_bytes, is_video in pending:
+            for work, source_url, main_bytes, preview_bytes, is_video, width, height in pending:
                 new_main = save_webp(main_bytes, work.category)
                 created_paths.append(new_main)
                 if not valid_webp(media_file(new_main), settings.image_max_bytes):
@@ -105,11 +110,15 @@ def main() -> int:
                 else:
                     work.file_path = new_main
                 work.preview_path = new_preview
+                work.width, work.height = width, height
                 print(f"  work_id={work.id}: {source_url} -> {new_main}; preview -> {new_preview}")
+
+            for work, width, height in dimension_updates:
+                work.width, work.height = width, height
 
             db.commit()
             committed = True
-            for work, _, _, _, is_video in pending:
+            for work, _, _, _, is_video, _, _ in pending:
                 main_url = work.thumbnail_path if is_video else work.file_path
                 if not main_url or not media_file(main_url).is_file():
                     raise RuntimeError(f"Файл после миграции не найден у работы {work.id}")

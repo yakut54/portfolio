@@ -16,6 +16,8 @@ class WorkOut(BaseModel):
     file_path: str
     thumbnail_path: str | None = None
     preview_path: str | None = None
+    width: int | None = None
+    height: int | None = None
     bot_link: str | None = None
     sort_order: int
     views: int

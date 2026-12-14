@@ -19,7 +19,14 @@ export default function WorkCard({ work, isAdmin, onOpen, onEdit, onRemove, onMo
 
   return (
     <div className="card">
-      <Button type="button" variant="bare" className="card-media" onClick={onOpen} aria-label={work.title}>
+      <Button
+        type="button"
+        variant="bare"
+        className="card-media"
+        onClick={onOpen}
+        aria-label={work.title}
+        style={work.width && work.height ? { aspectRatio: `${work.width} / ${work.height}` } : undefined}
+      >
         {thumb ? (
           <img src={thumb} alt={work.title} loading="lazy" />
         ) : (

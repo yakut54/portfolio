@@ -32,3 +32,9 @@ def run_migrations() -> None:
         if "preview_path" not in cols:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE works ADD COLUMN preview_path VARCHAR(500)"))
+        if "width" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE works ADD COLUMN width INTEGER"))
+        if "height" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE works ADD COLUMN height INTEGER"))

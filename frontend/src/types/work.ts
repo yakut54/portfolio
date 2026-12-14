@@ -9,6 +9,8 @@ export interface Work {
   file_path: string
   thumbnail_path: string | null
   preview_path: string | null
+  width: number | null
+  height: number | null
   bot_link: string | null
   sort_order: number
   views: number

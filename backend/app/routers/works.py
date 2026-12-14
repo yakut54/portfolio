@@ -88,6 +88,7 @@ def create_work(
     db: Session = Depends(get_db),
 ):
     file_path = thumbnail_path = preview_path = None
+    width = height = None
     if category == Category.video:
         # Validate and convert the poster before persisting the original video.
         poster = process_image_upload(thumbnail) if thumbnail else None
@@ -95,8 +96,9 @@ def create_work(
         if poster:
             thumbnail_path = save_webp(poster[0], category.value)
             preview_path = save_webp(poster[1], category.value)
+            width, height = poster[2], poster[3]
     else:
-        main_image, preview_image = process_image_upload(file)
+        main_image, preview_image, width, height = process_image_upload(file)
         file_path = save_webp(main_image, category.value)
         preview_path = save_webp(preview_image, category.value)
     max_order = db.scalar(select(func.max(Work.sort_order)).where(Work.category == category)) or 0
@@ -110,6 +112,8 @@ def create_work(
         file_path=file_path,
         thumbnail_path=thumbnail_path,
         preview_path=preview_path,
+        width=width,
+        height=height,
         sort_order=max_order + 1,
     )
     db.add(work)
