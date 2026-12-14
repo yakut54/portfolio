@@ -55,8 +55,13 @@ export function trackVisit(visitorId: string): Promise<void> {
   return request<void>('/api/analytics/visit', { method: 'POST', body: JSON.stringify({ visitor_id: visitorId }) })
 }
 
-export function trackView(visitorId: string, workId: number): Promise<void> {
-  return request<void>('/api/analytics/view', { method: 'POST', body: JSON.stringify({ visitor_id: visitorId, work_id: workId }) })
+export interface ViewResult {
+  work_id: number
+  views: number
+}
+
+export function trackView(visitorId: string, workId: number): Promise<ViewResult> {
+  return request<ViewResult>('/api/analytics/view', { method: 'POST', body: JSON.stringify({ visitor_id: visitorId, work_id: workId }) })
 }
 
 export interface AnalyticsSummary {

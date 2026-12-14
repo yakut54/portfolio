@@ -16,9 +16,10 @@ interface Props {
   onRemove: (id: number) => void
   onMove: (id: number, dir: 'up' | 'down') => void
   onUpdate: (id: number, patch: WorkUpdate) => Promise<void>
+  onViewsUpdate: (id: number, views: number) => void
 }
 
-export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onMove, onUpdate }: Props) {
+export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onMove, onUpdate, onViewsUpdate }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editing, setEditing] = useState<Work | null>(null)
   const [deleting, setDeleting] = useState<Work | null>(null)
@@ -26,18 +27,21 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
   const currentIndex = selectedId == null ? -1 : works.findIndex((w) => w.id === selectedId)
   const current = currentIndex >= 0 ? works[currentIndex] : null
 
-  const open = (id: number) => {
+  const show = (id: number) => {
     setSelectedId(id)
     if (shouldTrack(isAdmin)) {
-      trackView(getVisitorId(), id).catch(() => {})
+      trackView(getVisitorId(), id)
+        .then((result) => onViewsUpdate(result.work_id, result.views))
+        .catch(() => {})
     }
   }
+  const open = (id: number) => show(id)
   const close = () => setSelectedId(null)
   const prev = () => {
-    if (currentIndex > 0) setSelectedId(works[currentIndex - 1].id)
+    if (currentIndex > 0) show(works[currentIndex - 1].id)
   }
   const next = () => {
-    if (currentIndex >= 0 && currentIndex < works.length - 1) setSelectedId(works[currentIndex + 1].id)
+    if (currentIndex >= 0 && currentIndex < works.length - 1) show(works[currentIndex + 1].id)
   }
 
   const confirmDelete = () => {

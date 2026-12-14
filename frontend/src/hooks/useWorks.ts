@@ -55,5 +55,11 @@ export function useWorks() {
     [load],
   )
 
-  return { works, loading, error, add, remove, move, update, reload: load }
+  const updateViews = useCallback((id: number, views: number) => {
+    setWorks((current) => current.map((work) =>
+      work.id === id ? { ...work, views: Math.max(work.views, views) } : work,
+    ))
+  }, [])
+
+  return { works, loading, error, add, remove, move, update, updateViews, reload: load }
 }

@@ -18,7 +18,7 @@ export default function App() {
   const { isAuthed, checking, login, logout } = useAuth()
   const { theme, toggle } = useTheme()
   const [showLogin, setShowLogin] = useState(false)
-  const { works, loading, error, add, remove, move, update } = useWorks()
+  const { works, loading, error, add, remove, move, update, updateViews } = useWorks()
   const [totalVisits, setTotalVisits] = useState<number | null>(null)
 
   useEffect(() => {
@@ -80,6 +80,7 @@ export default function App() {
         onRemove={remove}
         onMove={move}
         onUpdate={update}
+        onViewsUpdate={updateViews}
       />
 
       {showLogin && !isAuthed && (

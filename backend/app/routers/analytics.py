@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -24,6 +24,11 @@ class Summary(BaseModel):
     total_visits: int
 
 
+class ViewResponse(BaseModel):
+    work_id: int
+    views: int
+
+
 @router.post("/visit", status_code=status.HTTP_204_NO_CONTENT)
 def record_visit(payload: VisitRequest, db: Session = Depends(get_db)):
     db.execute(
@@ -35,15 +40,18 @@ def record_visit(payload: VisitRequest, db: Session = Depends(get_db)):
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/view", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/view", response_model=ViewResponse)
 def record_view(payload: ViewRequest, db: Session = Depends(get_db)):
-    db.execute(
+    views = db.execute(
         update(Work)
         .where(Work.id == payload.work_id)
         .values(views=Work.views + 1)
-    )
+        .returning(Work.views)
+    ).scalar_one_or_none()
+    if views is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Work not found")
     db.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return ViewResponse(work_id=payload.work_id, views=views)
 
 
 @router.get("", response_model=Summary, dependencies=[Depends(require_admin)])
