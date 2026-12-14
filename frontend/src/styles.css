@@ -482,6 +482,7 @@ body {
 
 .modal-slideshow-track {
   display: flex;
+  align-items: flex-start;
   width: 300%;
   transform: translate3d(calc(-33.333333% + var(--drag-offset, 0px)), 0, 0);
   transition: transform 260ms cubic-bezier(0.22, 0.75, 0.25, 1);
@@ -516,15 +517,21 @@ body {
 }
 
 .work-media {
+  flex: 0 0 auto;
+  width: 100%;
+  height: min(55vh, 480px);
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--bg-elev);
 }
 
 .work-image {
-  max-width: 100%;
-  max-height: 62vh;
-  border-radius: 8px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   transition: opacity 180ms ease;
 }
 
@@ -533,7 +540,8 @@ body {
   position: relative;
   display: grid;
   place-items: center;
-  max-width: 100%;
+  width: 100%;
+  height: 100%;
 }
 
 .work-image-stage > *,
@@ -542,8 +550,9 @@ body {
 }
 
 .work-image-preview {
-  max-width: 100%;
-  max-height: 62vh;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   filter: blur(12px);
   opacity: 0.65;
 }
@@ -578,8 +587,8 @@ body {
 .work-bot-avatar {
   width: 140px;
   height: 140px;
-  border-radius: 50%;
-  object-fit: cover;
+  border-radius: 0;
+  object-fit: contain;
   border: 1px solid var(--border);
   transition: opacity 180ms ease;
 }
@@ -603,32 +612,32 @@ body {
 }
 
 .work-video {
-  max-width: 100%;
-  max-height: 62vh;
-  border-radius: 8px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--bg-elev);
 }
 
 .work-video-poster-frame {
   width: 100%;
-  max-width: 720px;
-  max-height: 62vh;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   border-radius: 8px;
-  background: #000;
+  background: var(--bg-elev);
 }
 
 .work-video-poster {
-  max-width: 100%;
-  max-height: 62vh;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 
 .work-video-poster-placeholder {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 100%;
 }
 
 .work-bot-avatar {
@@ -795,6 +804,10 @@ body {
   .modal {
     max-height: 100vh;
     border-radius: 0;
+  }
+
+  .work-media {
+    height: min(45vh, 480px);
   }
 }
 
