@@ -2,18 +2,27 @@ import { useState } from 'react'
 import type { Work } from '../types/work'
 import LinkButton from '../ui/LinkButton'
 
+function isImageLoaded(src: string): boolean {
+  const image = new Image()
+  image.src = src
+  return image.complete && image.naturalWidth > 0
+}
+
 interface Props {
   work: Work
   isActive?: boolean
 }
 
 export default function WorkView({ work, isActive = true }: Props) {
-  const [imageLoaded, setImageLoaded] = useState(false)
+  const [imageLoaded, setImageLoaded] = useState(() => work.category !== 'video' && isImageLoaded(work.file_path))
   const [imageFailed, setImageFailed] = useState(false)
 
   return (
     <div className="work-view">
-      <div className="work-media">
+      <div
+        className="work-media"
+        style={work.width && work.height ? { aspectRatio: `${work.width} / ${work.height}` } : undefined}
+      >
         {work.category === 'banner' && (
           <div className="work-image-stage">
             {!imageLoaded && work.preview_path && <img className="work-image-preview" src={work.preview_path} alt="" />}

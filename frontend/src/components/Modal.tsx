@@ -30,7 +30,6 @@ const SETTLE_FALLBACK_MS = 450
 
 export default function Modal({ children, previous, next, slideKey, onClose, onNavigate }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
-  const activeSlideRef = useRef<HTMLDivElement>(null)
   const gesture = useRef<Gesture | null>(null)
   const settleMode = useRef<SettleMode | null>(null)
   const settleDirection = useRef<SwipeDirection | null>(null)
@@ -44,7 +43,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
   const [isDragging, setIsDragging] = useState(false)
   const [isSettlingBack, setIsSettlingBack] = useState(false)
   const [disableTransition, setDisableTransition] = useState(false)
-  const [activeHeight, setActiveHeight] = useState<number | null>(null)
   const canNavigate = Boolean(onNavigate && previous && next)
 
   onNavigateRef.current = onNavigate
@@ -92,18 +90,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
     const frame = requestAnimationFrame(() => setDisableTransition(false))
     return () => cancelAnimationFrame(frame)
   }, [slideKey])
-
-  useLayoutEffect(() => {
-    if (!canNavigate) return
-    const activeSlide = activeSlideRef.current
-    if (!activeSlide) return
-
-    const updateHeight = () => setActiveHeight(Math.ceil(activeSlide.getBoundingClientRect().height))
-    updateHeight()
-    const observer = new ResizeObserver(updateHeight)
-    observer.observe(activeSlide)
-    return () => observer.disconnect()
-  }, [canNavigate, slideKey])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -281,7 +267,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
             <div
               className={`modal-slideshow-viewport${isDragging ? ' is-dragging' : ''}${isSettlingBack ? ' is-settling-back' : ''}${disableTransition ? ' no-transition' : ''}`}
               ref={viewportRef}
-              style={activeHeight === null ? undefined : { height: `${activeHeight}px` }}
             >
               <div className="modal-slideshow-track">
                 <div
@@ -293,7 +278,6 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
                 </div>
                 <div
                   className="modal-slide modal-slide-current"
-                  ref={activeSlideRef}
                   style={{ '--drag-offset': `${dragOffset}px` } as CSSProperties}
                   onTransitionEnd={onTrackTransitionEnd}
                 >

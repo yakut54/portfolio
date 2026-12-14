@@ -215,9 +215,8 @@ body {
 
 /* Grid */
 .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
+  column-count: 4;
+  column-gap: 16px;
 }
 
 .grid-state {
@@ -233,6 +232,9 @@ body {
 /* Card */
 .card {
   position: relative;
+  width: 100%;
+  break-inside: avoid;
+  margin-bottom: 16px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -476,9 +478,9 @@ body {
 .modal-slideshow-viewport {
   position: relative;
   width: 100%;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   touch-action: pan-y;
-  transition: height 260ms ease;
 }
 
 .modal-slideshow-track {
@@ -539,6 +541,8 @@ body {
 .work-media {
   flex: 0 0 auto;
   width: 100%;
+  height: auto;
+  max-height: 75vh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -823,8 +827,12 @@ body {
 /* Mobile */
 @media (max-width: 560px) {
   .grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
+    column-count: 2;
+    column-gap: 10px;
+  }
+
+  .card {
+    margin-bottom: 10px;
   }
 
   .modal {
@@ -837,6 +845,12 @@ body {
   .work-video,
   .work-video-poster {
     max-height: 75vh;
+  }
+}
+
+@media (min-width: 561px) and (max-width: 860px) {
+  .grid {
+    column-count: 3;
   }
 }
 
