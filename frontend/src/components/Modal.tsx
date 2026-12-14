@@ -49,6 +49,11 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
   const [viewportHeight, setViewportHeight] = useState<number | null>(null)
   const isWorkSlideshow = slideKey !== undefined
   const canNavigate = Boolean(onNavigate && previous && next)
+  const renderCloseButton = () => (
+    <Button type="button" variant="bare" className="modal-close" onClick={onClose} aria-label="Close">
+      <Icon name="x" />
+    </Button>
+  )
 
   onNavigateRef.current = onNavigate
   onCloseRef.current = onClose
@@ -296,6 +301,7 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
                   style={{ '--drag-offset': `${dragOffset}px` } as CSSProperties}
                 >
                   {previous}
+                  {renderCloseButton()}
                 </div>
                 <div
                   className="modal-slide modal-slide-current"
@@ -304,6 +310,7 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
                   onTransitionEnd={onTrackTransitionEnd}
                 >
                   {children}
+                  {renderCloseButton()}
                 </div>
                 <div
                   className="modal-slide modal-slide-next"
@@ -312,12 +319,18 @@ export default function Modal({ children, previous, next, slideKey, onClose, onN
                   style={{ '--drag-offset': `${dragOffset}px` } as CSSProperties}
                 >
                   {next}
+                  {renderCloseButton()}
                 </div>
               </div>
             </div>
           </>
         )}
-        {!canNavigate && (isWorkSlideshow ? <div className="modal-slide modal-slide-current">{children}</div> : children)}
+        {!canNavigate && (isWorkSlideshow ? (
+          <div className="modal-slide modal-slide-current">
+            {children}
+            {renderCloseButton()}
+          </div>
+        ) : children)}
       </div>
     </div>
   )
