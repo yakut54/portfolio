@@ -569,7 +569,7 @@ export default function LandingPage({
         </section>
 
         <footer className="landing-footer">
-          <span>Дизайн для дела · Баннеры · Видео · Боты</span>
+          <span>Дизайн для дела · Баннеры · Видео · Боты · Парсеры · Сайты · Приложения и многое другое</span>
           <a href="#top">Наверх ↑</a>
           <button type="button" onClick={onAdminLogin}>
             Вход для владельца
