@@ -25,9 +25,12 @@ export function useServices() {
     load()
   }, [load])
 
-  const save = useCallback(async (category: string, data: FormData) => {
-    await updateService(category, data)
-    setServices(await getServices())
+  // The PUT already answers with the saved row: patch the list in place instead
+  // of a second request, so a failed refetch can never mask a successful save.
+  const save = useCallback(async (category: string, data: FormData): Promise<ServiceCard> => {
+    const saved = await updateService(category, data)
+    setServices((current) => current?.map((item) => (item.category === saved.category ? saved : item)) ?? null)
+    return saved
   }, [])
 
   return { services, loaded, save }

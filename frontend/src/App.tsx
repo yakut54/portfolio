@@ -141,6 +141,7 @@ export default function App() {
       {isAuthed && showServices && (
         <ServicesEditor
           services={services}
+          works={works}
           loaded={servicesLoaded}
           onSave={saveService}
           onClose={() => setShowServices(false)}

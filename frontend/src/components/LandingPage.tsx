@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type AnchorHTMLAttributes, type CSSPropert
 import type { Category, Work, WorkUpdate } from '../types/work'
 import type { ServiceCard, ServiceCategory } from '../types/service'
 import { attachSmoothAnchors } from '../lib/smoothScroll'
+import { galleryPreview } from '../lib/workPreview'
 import LinkButton from '../ui/LinkButton'
 import TabsBar from './TabsBar'
 import WorkGrid from './WorkGrid'
@@ -335,11 +336,6 @@ function Showcase({ works, loading }: { works: Work[]; loading: boolean }) {
   )
 }
 
-function servicePreview(works: Work[], category: Category): string | null {
-  const work = works.find((item) => item.category === category)
-  return work ? work.preview_path ?? work.thumbnail_path ?? work.file_path : null
-}
-
 // Hero-side preview of the top banner on wide screens; CSS hides it below 1280px.
 function FeaturedWork({ works }: { works: Work[] }) {
   const work = works.find((item) => item.category === 'banner' && (item.preview_path ?? item.file_path))
@@ -370,18 +366,19 @@ export default function LandingPage({
   useSmoothAnchors(rootRef)
   const pastHero = usePastHero(heroRef)
 
-  // Saved cards from the admin editor override the built-in defaults field by field.
+  // Saved cards from the admin editor override the built-in defaults field by field;
+  // an empty saved field falls back to its default so the section never renders a hole.
   const serviceCards = DEFAULT_SERVICES.map((def) => {
     const saved = services?.find((s) => s.category === def.category)
     if (!saved) return def
     return {
       ...def,
-      title: saved.title,
-      text: saved.text,
-      price: saved.price,
-      link: saved.linkText,
-      imagePath: saved.imagePath,
-      imageVersion: saved.updatedAt ? `?v=${Date.parse(saved.updatedAt)}` : '',
+      title: saved.title || def.title,
+      text: saved.text || def.text,
+      price: saved.price || def.price,
+      link: saved.link_text || def.link,
+      imagePath: saved.image_path,
+      imageVersion: saved.updated_at ? `?v=${encodeURIComponent(saved.updated_at)}` : '',
     }
   })
 
@@ -471,7 +468,7 @@ export default function LandingPage({
             {serviceCards.map((service, index) => {
               const preview = service.imagePath
                 ? `${service.imagePath}${service.imageVersion}`
-                : servicePreview(works, service.category)
+                : galleryPreview(works, service.category)
               return (
                 <div
                   className="landing-service-slot"

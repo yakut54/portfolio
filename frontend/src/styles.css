@@ -2231,6 +2231,18 @@ body {
   padding: 0 16px;
 }
 
+/* Shown when the site still uses a gallery example instead of the service's own image. */
+.service-edit-fallback {
+  border-style: dashed;
+}
+
+.service-edit-caption {
+  margin: -4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
 .service-edit-file {
   display: flex;
   align-items: center;
