@@ -194,6 +194,19 @@ function servicePreview(works: Work[], category: Category): string | null {
   return work ? work.preview_path ?? work.thumbnail_path ?? work.file_path : null
 }
 
+// Hero-side preview of the top banner on wide screens; CSS hides it below 1280px.
+function FeaturedWork({ works }: { works: Work[] }) {
+  const work = works.find((item) => item.category === 'banner' && (item.preview_path ?? item.file_path))
+  if (!work) return null
+  return (
+    <aside className="landing-featured" aria-hidden="true">
+      <span className="landing-featured-label">Свежая работа</span>
+      <img src={work.preview_path ?? work.file_path} alt="" loading="lazy" decoding="async" />
+      {work.price && <span className="landing-featured-price">{work.price}</span>}
+    </aside>
+  )
+}
+
 export default function LandingPage({
   works,
   loading,
@@ -209,6 +222,7 @@ export default function LandingPage({
   useReveal(rootRef)
   useSmoothAnchors(rootRef)
   const pastHero = usePastHero(heroRef)
+  const botLink = works.find((work) => work.category === 'bot' && work.bot_link)?.bot_link ?? null
 
   return (
     <main className="landing-shell" ref={rootRef}>
@@ -260,6 +274,7 @@ export default function LandingPage({
               </a>
             </div>
             <p className="landing-hero-note">Опишете задачу — назову цену и срок до начала работы.</p>
+            <FeaturedWork works={works} />
           </div>
           <Showcase works={works} loading={loading} />
         </section>
@@ -386,7 +401,20 @@ export default function LandingPage({
           <p className="landing-eyebrow">Есть задача?</p>
           <h2 id="contact-title">Ваше объявление стоит того, чтобы его заметили</h2>
           <p className="landing-contact-text">Напишите, чем занимаетесь. Назову цену и срок до начала работы.</p>
-          <ContactButton />
+          <div className="landing-contact-actions">
+            <ContactButton />
+            {botLink && (
+              <LinkButton
+                variant="bare"
+                className="landing-button landing-button-ghost"
+                href={botLink}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Или спросите бота-визитку
+              </LinkButton>
+            )}
+          </div>
         </section>
 
         <footer className="landing-footer">
