@@ -1817,6 +1817,11 @@ body {
     font-size: 17px;
   }
 
+  /* Manual breaks shape the desktop composition; on phones they leave orphan lines. */
+  .landing-hero-lead br {
+    display: none;
+  }
+
   /* On two wrapped lines the dot must hang off the first line, not float mid-block. */
   .landing-kicker {
     align-items: flex-start;
@@ -1824,6 +1829,12 @@ body {
 
   .landing-kicker::before {
     margin-top: 6px;
+  }
+}
+
+@media (max-width: 359px) {
+  .landing-hero-lead {
+    font-size: 15px;
   }
 }
 
