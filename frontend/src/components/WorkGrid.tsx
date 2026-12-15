@@ -172,6 +172,7 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
                 key={work.id}
                 work={work}
                 isAdmin={isAdmin}
+                featured={isAdmin && index === 0 && works[0]?.category === 'banner'}
                 onOpen={() => open(work.id)}
                 onEdit={() => setEditing(work)}
                 onRemove={() => setDeleting(work)}

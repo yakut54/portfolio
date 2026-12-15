@@ -6,6 +6,8 @@ import Icon from '../ui/Icon'
 interface Props {
   work: Work
   isAdmin: boolean
+  /** Admin hint: the first banner is shown in the hero card; moving it changes the hero. */
+  featured?: boolean
   onOpen: () => void
   onEdit: () => void
   onRemove: () => void
@@ -14,7 +16,7 @@ interface Props {
   canDown: boolean
 }
 
-export default function WorkCard({ work, isAdmin, onOpen, onEdit, onRemove, onMove, canUp, canDown }: Props) {
+export default function WorkCard({ work, isAdmin, featured = false, onOpen, onEdit, onRemove, onMove, canUp, canDown }: Props) {
   const thumb = work.preview_path ?? (work.category === 'video' ? work.thumbnail_path : work.file_path)
 
   return (
@@ -58,6 +60,7 @@ export default function WorkCard({ work, isAdmin, onOpen, onEdit, onRemove, onMo
 
       {isAdmin && (
         <div className="card-admin">
+          {featured && <span className="card-featured">На главной</span>}
           <IconButton label="Вверх" disabled={!canUp} onClick={() => onMove('up')}>
             <Icon name="chevron-up" />
           </IconButton>
