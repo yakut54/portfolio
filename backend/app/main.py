@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .db import Base, engine, run_migrations
-from .routers import analytics, auth, works
+from .routers import analytics, auth, services, works
 
 Base.metadata.create_all(bind=engine)
 run_migrations()
@@ -25,6 +25,7 @@ Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
 
 app.include_router(auth.router)
 app.include_router(works.router)
+app.include_router(services.router)
 app.include_router(analytics.router)
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 

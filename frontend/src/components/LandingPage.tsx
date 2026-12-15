@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type CSSProperties, type RefObject } from 'react'
 import type { Category, Work, WorkUpdate } from '../types/work'
+import type { ServiceCard, ServiceCategory } from '../types/service'
 import { attachSmoothAnchors } from '../lib/smoothScroll'
 import LinkButton from '../ui/LinkButton'
 import TabsBar from './TabsBar'
@@ -15,7 +16,18 @@ const SHOWCASE_LOOP_MIN = 4
 // and the doubled track keeps the strip covering wide viewports at every moment.
 const SHOWCASE_COPIES = 4
 
-const SERVICES: { category: Category; index: string; title: string; text: string; price: string; link: string }[] = [
+// Built-in fallback for the service cards; the editable versions live in the
+// site_services table (admin: «Услуги на главной»).
+const DEFAULT_SERVICES: {
+  category: ServiceCategory
+  index: string
+  title: string
+  text: string
+  price: string
+  link: string
+  imagePath: string | null
+  imageVersion: string
+}[] = [
   {
     category: 'banner',
     index: '01',
@@ -23,6 +35,8 @@ const SERVICES: { category: Category; index: string; title: string; text: string
     text: 'Ваш текст — в одну картинку: что предлагаете, на каких условиях, как связаться. Всё на одном экране телефона.',
     price: 'от 500 ₽',
     link: 'Посмотреть баннеры',
+    imagePath: null,
+    imageVersion: '',
   },
   {
     category: 'video',
@@ -31,6 +45,8 @@ const SERVICES: { category: Category; index: string; title: string; text: string
     text: 'Показывает предложение в движении — для группы, канала или рекламы. Вертикальное и горизонтальное.',
     price: 'от 2 000 ₽',
     link: 'Посмотреть видео',
+    imagePath: null,
+    imageVersion: '',
   },
   {
     category: 'bot',
@@ -39,6 +55,8 @@ const SERVICES: { category: Category; index: string; title: string; text: string
     text: 'Отвечает на частые вопросы и принимает заявки, пока вы работаете. Круглосуточно, без установки.',
     price: 'от 5 000 ₽',
     link: 'Посмотреть ботов',
+    imagePath: null,
+    imageVersion: '',
   },
 ]
 
@@ -62,6 +80,7 @@ interface Props {
   loading: boolean
   error: string | null
   category: Category
+  services: ServiceCard[] | null
   onCategoryChange: (category: Category) => void
   counts: Record<Category, number>
   onViewsUpdate: (id: number, views: number) => void
@@ -168,6 +187,9 @@ function useMarqueeDrag(
     let dragging = false
     let startX = 0
     let startOffset = 0
+    let velocity = 0
+    let gliding = false
+    const samples: { x: number; t: number }[] = []
     let raf = 0
     let last = performance.now()
 
@@ -182,7 +204,16 @@ function useMarqueeDrag(
     const frame = (now: number) => {
       const dt = Math.min(64, now - last) / 1000
       last = now
-      if (!dragging && !reduced && cycle > 0) {
+      if (dragging) {
+        // held by the pointer: the strip only follows, nothing moves on its own
+      } else if (gliding) {
+        // released with a flick: keep gliding and decay to a stop
+        offset += velocity * dt
+        velocity *= Math.exp(-3.2 * dt)
+        if (Math.abs(velocity) < 40) gliding = false
+        wrapOffset()
+        apply()
+      } else if (!reduced && cycle > 0) {
         offset -= (cycle / (perCopy * 4.5)) * dt
         wrapOffset()
         apply()
@@ -193,6 +224,9 @@ function useMarqueeDrag(
 
     const onDown = (e: PointerEvent) => {
       dragging = true
+      gliding = false
+      velocity = 0
+      samples.length = 0
       startX = e.clientX
       startOffset = offset
       // Capture can throw if the pointer has gone inactive (e.g. a race with pointerup).
@@ -208,9 +242,22 @@ function useMarqueeDrag(
       offset = startOffset + (e.clientX - startX)
       wrapOffset()
       apply()
+      samples.push({ x: e.clientX, t: e.timeStamp })
+      if (samples.length > 6) samples.shift()
     }
     const onUp = () => {
+      if (!dragging) return
       dragging = false
+      // Momentum from the recent pointer samples: a flick keeps the strip gliding.
+      if (samples.length >= 2) {
+        const first = samples[0]
+        const lastSample = samples[samples.length - 1]
+        const span = lastSample.t - first.t
+        if (span >= 20) {
+          velocity = Math.max(-2600, Math.min(2600, ((lastSample.x - first.x) * 1000) / span))
+        }
+      }
+      gliding = Math.abs(velocity) > 60
     }
     const onResize = () => {
       measure()
@@ -311,6 +358,7 @@ export default function LandingPage({
   loading,
   error,
   category,
+  services,
   onCategoryChange,
   counts,
   onViewsUpdate,
@@ -321,6 +369,21 @@ export default function LandingPage({
   useReveal(rootRef)
   useSmoothAnchors(rootRef)
   const pastHero = usePastHero(heroRef)
+
+  // Saved cards from the admin editor override the built-in defaults field by field.
+  const serviceCards = DEFAULT_SERVICES.map((def) => {
+    const saved = services?.find((s) => s.category === def.category)
+    if (!saved) return def
+    return {
+      ...def,
+      title: saved.title,
+      text: saved.text,
+      price: saved.price,
+      link: saved.linkText,
+      imagePath: saved.imagePath,
+      imageVersion: saved.updatedAt ? `?v=${Date.parse(saved.updatedAt)}` : '',
+    }
+  })
 
   return (
     <main className="landing-shell" ref={rootRef}>
@@ -405,8 +468,10 @@ export default function LandingPage({
             <p className="landing-section-note">Не знаете, что подойдёт? Напишите — подскажу.</p>
           </div>
           <div className="landing-services">
-            {SERVICES.map((service, index) => {
-              const preview = servicePreview(works, service.category)
+            {serviceCards.map((service, index) => {
+              const preview = service.imagePath
+                ? `${service.imagePath}${service.imageVersion}`
+                : servicePreview(works, service.category)
               return (
                 <div
                   className="landing-service-slot"

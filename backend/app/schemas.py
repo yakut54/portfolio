@@ -29,3 +29,15 @@ class WorkUpdate(BaseModel):
     description: str | None = None
     price: str | None = None
     bot_link: str | None = None
+
+
+class ServiceCardOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    category: str
+    title: str
+    text: str
+    price: str
+    link_text: str
+    image_path: str | None = None
+    updated_at: datetime

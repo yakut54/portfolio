@@ -32,6 +32,22 @@ class Work(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class SiteService(Base):
+    """Editable service cards shown on the landing page (three rows)."""
+
+    __tablename__ = "site_services"
+
+    category: Mapped[str] = mapped_column(String(20), primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    text: Mapped[str] = mapped_column(Text)
+    price: Mapped[str] = mapped_column(String(120))
+    link_text: Mapped[str] = mapped_column(String(100))
+    image_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class Visit(Base):
     __tablename__ = "visits"
 

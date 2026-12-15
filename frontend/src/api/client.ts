@@ -1,4 +1,5 @@
 import type { Category, Work, WorkUpdate } from '../types/work'
+import type { ServiceCard } from '../types/service'
 
 const TOKEN_KEY = 'portfolio_token'
 
@@ -82,6 +83,14 @@ export async function login(password: string): Promise<void> {
     body: JSON.stringify({ password }),
   })
   setToken(data.access_token)
+}
+
+export function getServices(): Promise<ServiceCard[]> {
+  return request<ServiceCard[]>('/api/services')
+}
+
+export function updateService(category: string, data: FormData): Promise<ServiceCard> {
+  return request<ServiceCard>(`/api/services/${category}`, { method: 'PUT', body: data })
 }
 
 export async function checkAuth(): Promise<boolean> {

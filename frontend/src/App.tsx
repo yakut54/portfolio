@@ -9,17 +9,21 @@ import TabsBar from './components/TabsBar'
 import WorkGrid from './components/WorkGrid'
 import UploadZone from './components/UploadZone'
 import LoginForm from './components/LoginForm'
+import ServicesEditor from './components/ServicesEditor'
 import ThemeToggle from './components/ThemeToggle'
 import Button from './ui/Button'
 import Icon from './ui/Icon'
 import LandingPage from './components/LandingPage'
+import { useServices } from './hooks/useServices'
 
 export default function App() {
   const [category, setCategory] = useState<Category>('banner')
   const { isAuthed, checking, login, logout } = useAuth()
   const { theme, toggle } = useTheme()
   const [showLogin, setShowLogin] = useState(false)
+  const [showServices, setShowServices] = useState(false)
   const { works, loading, error, add, remove, move, update, updateViews } = useWorks()
+  const { services, loaded: servicesLoaded, save: saveService } = useServices()
   const [totalVisits, setTotalVisits] = useState<number | null>(null)
 
   useEffect(() => {
@@ -61,6 +65,7 @@ export default function App() {
           loading={loading}
           error={error}
           category={category}
+          services={services}
           onCategoryChange={setCategory}
           counts={counts}
           onViewsUpdate={updateViews}
@@ -89,6 +94,11 @@ export default function App() {
               <Icon name="eye" />
               {totalVisits}
             </span>
+          )}
+          {isAuthed && (
+            <Button variant="ghost" onClick={() => setShowServices(true)}>
+              Услуги на главной
+            </Button>
           )}
           <ThemeToggle theme={theme} onToggle={toggle} />
           {isAuthed ? (
@@ -125,6 +135,15 @@ export default function App() {
             await login(p)
             setShowLogin(false)
           }}
+        />
+      )}
+
+      {isAuthed && showServices && (
+        <ServicesEditor
+          services={services}
+          loaded={servicesLoaded}
+          onSave={saveService}
+          onClose={() => setShowServices(false)}
         />
       )}
     </div>
