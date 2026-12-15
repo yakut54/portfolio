@@ -222,7 +222,6 @@ export default function LandingPage({
   useReveal(rootRef)
   useSmoothAnchors(rootRef)
   const pastHero = usePastHero(heroRef)
-  const botLink = works.find((work) => work.category === 'bot' && work.bot_link)?.bot_link ?? null
 
   return (
     <main className="landing-shell" ref={rootRef}>
@@ -403,17 +402,6 @@ export default function LandingPage({
           <p className="landing-contact-text">Напишите, чем занимаетесь. Назову цену и срок до начала работы.</p>
           <div className="landing-contact-actions">
             <ContactButton />
-            {botLink && (
-              <LinkButton
-                variant="bare"
-                className="landing-button landing-button-ghost"
-                href={botLink}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Или спросите бота-визитку
-              </LinkButton>
-            )}
           </div>
         </section>
 

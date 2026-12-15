@@ -1850,17 +1850,6 @@ body {
   margin-top: 32px;
 }
 
-.landing-button-ghost {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.35);
-  color: #fff !important;
-}
-
-.landing-button-ghost:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.6);
-}
-
 /* Hero-side featured card, wide screens only */
 .landing-featured {
   display: none;
