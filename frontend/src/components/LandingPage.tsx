@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type CSSProperties, type RefObject } from 'react'
 import type { Category, Work, WorkUpdate } from '../types/work'
+import { attachSmoothAnchors } from '../lib/smoothScroll'
 import LinkButton from '../ui/LinkButton'
 import TabsBar from './TabsBar'
 import WorkGrid from './WorkGrid'
@@ -105,6 +106,15 @@ function useReveal(root: RefObject<HTMLElement>) {
   }, [root])
 }
 
+// Navigation anchors scroll with an eased animation; see lib/smoothScroll.ts.
+function useSmoothAnchors(root: RefObject<HTMLElement>) {
+  useEffect(() => {
+    const node = root.current
+    if (!node) return
+    return attachSmoothAnchors(node)
+  }, [root])
+}
+
 // The mobile button waits until the hero, which has a button of its own, is out of the way.
 function usePastHero(hero: RefObject<HTMLElement>) {
   const [past, setPast] = useState(false)
@@ -192,6 +202,7 @@ export default function LandingPage({
   const rootRef = useRef<HTMLElement>(null)
   const heroRef = useRef<HTMLElement>(null)
   useReveal(rootRef)
+  useSmoothAnchors(rootRef)
   const pastHero = usePastHero(heroRef)
 
   return (

@@ -974,7 +974,6 @@ body {
 
   color-scheme: light;
   min-height: 100vh;
-  scroll-behavior: smooth;
   background: var(--lp-paper);
   color: var(--lp-ink);
   font-family: var(--lp-body);
@@ -1953,7 +1952,6 @@ body {
   .landing-shell *,
   .landing-shell *::before,
   .landing-shell *::after {
-    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
