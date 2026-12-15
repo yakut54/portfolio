@@ -93,9 +93,13 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
     const updateColumns = () => setColumnsCount(getColumnsCount())
     mobile.addEventListener('change', updateColumns)
     tablet.addEventListener('change', updateColumns)
+    // Media-query change events can be missed on some resizes; window resize
+    // is the reliable fallback. Setting the same value is a no-op for React.
+    window.addEventListener('resize', updateColumns)
     return () => {
       mobile.removeEventListener('change', updateColumns)
       tablet.removeEventListener('change', updateColumns)
+      window.removeEventListener('resize', updateColumns)
     }
   }, [])
 
