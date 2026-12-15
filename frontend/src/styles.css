@@ -1458,6 +1458,7 @@ body {
 }
 
 .landing-service {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -1466,6 +1467,31 @@ body {
   border-radius: 20px;
   background: var(--lp-white);
   transition: transform 240ms var(--lp-ease), box-shadow 240ms var(--lp-ease);
+}
+
+/* Ghost numeral lives on the card root so it sits over the media, never on the title. */
+.landing-service::after {
+  content: attr(data-num);
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  font-family: var(--lp-display);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: rgba(14, 15, 18, 0.12);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Framed media: inset and rounded, aligned with the text edges (TZ §2 editorial look). */
+.landing-service-media {
+  margin: 22px 22px 0;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--lp-paper);
 }
 
 .landing-service:hover {
@@ -1503,24 +1529,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 22px 22px 24px;
+  padding: 14px 22px 24px;
   position: relative;
   z-index: 1;
-}
-
-/* Ghost numeral: big, quiet, editorial (TZ §2). */
-.landing-service-index {
-  position: absolute;
-  top: 12px;
-  right: 18px;
-  margin: 0;
-  font-family: var(--lp-display);
-  font-size: 64px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: rgba(14, 15, 18, 0.07);
-  pointer-events: none;
 }
 
 .landing-service h3 {
@@ -1594,8 +1605,8 @@ body {
   background: var(--lp-amber);
 }
 
-.landing-service-dark .landing-service-index {
-  color: rgba(255, 255, 255, 0.1);
+.landing-service-dark::after {
+  color: rgba(255, 255, 255, 0.12);
 }
 
 .landing-service-dark:hover {

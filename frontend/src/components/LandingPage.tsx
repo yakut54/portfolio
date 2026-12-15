@@ -315,7 +315,10 @@ export default function LandingPage({
                   key={service.category}
                   style={cssVar('--lp-delay', `${index * 80}ms`)}
                 >
-                  <article className={`landing-service${index === 0 ? ' landing-service-dark' : ''}`}>
+                  <article
+                    className={`landing-service${index === 0 ? ' landing-service-dark' : ''}`}
+                    data-num={service.index}
+                  >
                     <div className="landing-service-media">
                       {preview ? (
                         <img src={preview} alt="" loading="lazy" decoding="async" />
@@ -324,7 +327,6 @@ export default function LandingPage({
                       )}
                     </div>
                     <div className="landing-service-body">
-                      <p className="landing-service-index">{service.index}</p>
                       <h3>{service.title}</h3>
                       <p className="landing-service-text">{service.text}</p>
                       <div className="landing-service-foot">
