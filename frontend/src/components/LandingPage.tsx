@@ -7,10 +7,13 @@ import WorkGrid from './WorkGrid'
 
 const CONTACT_URL = 'https://max.ru/u/f9LHodD0cOI4w4YAUkqB98iFMtFOpdtXKKBGYR50CdUr_omYikBpldSzl1w'
 
-// Each banner in the strip is a separate image, so the strip stays short on mobile.
-const SHOWCASE_LIMIT = 6
+// The strip shows every banner, capped so a huge portfolio keeps the DOM light.
+const SHOWCASE_LIMIT = 12
 // Two or three cards on a loop read as a glitch rather than a strip.
 const SHOWCASE_LOOP_MIN = 4
+// Four copies of the sequence: the -50% keyframe shift equals exactly two cycles,
+// and the doubled track keeps the strip covering wide viewports at every moment.
+const SHOWCASE_COPIES = 4
 
 const SERVICES: { category: Category; index: string; title: string; text: string; price: string; link: string }[] = [
   {
@@ -172,9 +175,11 @@ function Showcase({ works, loading }: { works: Work[]; loading: boolean }) {
     <div className="landing-showcase" aria-hidden="true">
       {items.length >= SHOWCASE_LOOP_MIN ? (
         <div className="landing-marquee">
-          <div className="landing-marquee-track" style={cssVar('--lp-mq-duration', `${items.length * 4.5}s`)}>
-            {renderItems('first')}
-            {renderItems('second')}
+          <div
+            className="landing-marquee-track"
+            style={cssVar('--lp-mq-duration', `${SHOWCASE_COPIES * items.length * 2.25}s`)}
+          >
+            {Array.from({ length: SHOWCASE_COPIES }, (_, copy) => renderItems(`copy-${copy}`))}
           </div>
         </div>
       ) : (

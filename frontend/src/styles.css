@@ -1042,7 +1042,14 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  /* The header is dark; the ink link color from .landing-shell a vanishes on it. */
+  color: #fff;
   text-decoration: none;
+}
+
+.landing-shell .landing-brand {
+  /* Beats `.landing-shell a` (the ink link color): the header is dark, ink vanishes on it. */
+  color: #fff;
 }
 
 .landing-brand-mark {
@@ -1194,7 +1201,7 @@ body {
   gap: 10px;
   margin: 0;
   color: var(--lp-amber);
-  font-size: 26px;
+  font-size: clamp(14px, 4vw, 26px);
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1.4;
@@ -1804,6 +1811,20 @@ body {
     opacity: 1;
     transform: none;
   }
+
+  /* The 22px lead fills half of a phone screen before the fold. */
+  .landing-hero-lead {
+    font-size: 17px;
+  }
+
+  /* On two wrapped lines the dot must hang off the first line, not float mid-block. */
+  .landing-kicker {
+    align-items: flex-start;
+  }
+
+  .landing-kicker::before {
+    margin-top: 6px;
+  }
 }
 
 @media (max-width: 680px) {
@@ -1857,10 +1878,6 @@ body {
 
   .landing-hero-inner {
     padding-top: 72px;
-  }
-
-  .landing-hero-lead {
-    font-size: 18px;
   }
 
   .landing-facts-inner {
