@@ -137,10 +137,112 @@ function usePastHero(hero: RefObject<HTMLElement>) {
   return past
 }
 
+// The strip auto-scrolls and can be grabbed: with the mouse or a finger it
+// follows the pointer, and on release it resumes on its own (TZ §5.1).
+// Auto-scroll rests while grabbed and for users who disable motion.
+function useMarqueeDrag(
+  wrapRef: RefObject<HTMLElement>,
+  trackRef: RefObject<HTMLDivElement>,
+  itemCount: number,
+  enabled: boolean,
+) {
+  useEffect(() => {
+    const wrap = wrapRef.current
+    const track = trackRef.current
+    if (!enabled || !wrap || !track || itemCount === 0) return
+
+    const perCopy = itemCount / SHOWCASE_COPIES
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    let cycle = 0
+    const measure = () => {
+      const children = track.children
+      if (children.length < 2) return
+      const first = children[0] as HTMLElement
+      const nextCopy = children[Math.min(perCopy, children.length - 1)] as HTMLElement
+      cycle = nextCopy.offsetLeft - first.offsetLeft
+    }
+    measure()
+
+    let offset = 0
+    let dragging = false
+    let startX = 0
+    let startOffset = 0
+    let raf = 0
+    let last = performance.now()
+
+    const apply = () => {
+      track.style.transform = `translate3d(${offset}px, 0, 0)`
+    }
+    const wrapOffset = () => {
+      if (cycle <= 0) return
+      while (offset <= -cycle) offset += cycle
+      while (offset > 0) offset -= cycle
+    }
+    const frame = (now: number) => {
+      const dt = Math.min(64, now - last) / 1000
+      last = now
+      if (!dragging && !reduced && cycle > 0) {
+        offset -= (cycle / (perCopy * 4.5)) * dt
+        wrapOffset()
+        apply()
+      }
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+
+    const onDown = (e: PointerEvent) => {
+      dragging = true
+      startX = e.clientX
+      startOffset = offset
+      // Capture can throw if the pointer has gone inactive (e.g. a race with pointerup).
+      try {
+        wrap.setPointerCapture(e.pointerId)
+      } catch {
+        /* without capture the strip still drags while the pointer stays inside */
+      }
+      e.preventDefault()
+    }
+    const onMove = (e: PointerEvent) => {
+      if (!dragging) return
+      offset = startOffset + (e.clientX - startX)
+      wrapOffset()
+      apply()
+    }
+    const onUp = () => {
+      dragging = false
+    }
+    const onResize = () => {
+      measure()
+      wrapOffset()
+      apply()
+    }
+
+    wrap.addEventListener('pointerdown', onDown)
+    wrap.addEventListener('pointermove', onMove)
+    wrap.addEventListener('pointerup', onUp)
+    wrap.addEventListener('pointercancel', onUp)
+    window.addEventListener('resize', onResize)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      wrap.removeEventListener('pointerdown', onDown)
+      wrap.removeEventListener('pointermove', onMove)
+      wrap.removeEventListener('pointerup', onUp)
+      wrap.removeEventListener('pointercancel', onUp)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [wrapRef, trackRef, itemCount, enabled])
+}
+
 function Showcase({ works, loading }: { works: Work[]; loading: boolean }) {
   const items = works
     .filter((work) => work.category === 'banner' && Boolean(work.preview_path ?? work.file_path))
     .slice(0, SHOWCASE_LIMIT)
+  const marqueeOn = items.length >= SHOWCASE_LOOP_MIN
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  useMarqueeDrag(wrapRef, trackRef, items.length * SHOWCASE_COPIES, marqueeOn)
 
   if (items.length === 0) {
     return (
@@ -173,12 +275,9 @@ function Showcase({ works, loading }: { works: Work[]; loading: boolean }) {
 
   return (
     <div className="landing-showcase" aria-hidden="true">
-      {items.length >= SHOWCASE_LOOP_MIN ? (
-        <div className="landing-marquee">
-          <div
-            className="landing-marquee-track"
-            style={cssVar('--lp-mq-duration', `${SHOWCASE_COPIES * items.length * 2.25}s`)}
-          >
+      {marqueeOn ? (
+        <div className="landing-marquee" ref={wrapRef}>
+          <div className="landing-marquee-track" ref={trackRef}>
             {Array.from({ length: SHOWCASE_COPIES }, (_, copy) => renderItems(`copy-${copy}`))}
           </div>
         </div>
