@@ -1393,6 +1393,9 @@ body {
 }
 
 .landing-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   color: var(--lp-muted);
   font-size: 13px;
@@ -1400,6 +1403,15 @@ body {
   letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
+}
+
+/* One accent language with the hero kicker: every section eyebrow carries the amber dot. */
+.landing-eyebrow::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lp-amber);
 }
 
 .landing-section-heading h2,
@@ -1585,28 +1597,46 @@ body {
   padding-top: 0;
 }
 
+/* Filter chips: the active category must be unmistakable (TZ §6). Landing only —
+   the shared .tabs styles keep the admin view unchanged. */
 .landing-work-filters .tabs {
-  gap: 6px;
-  margin: 0 0 24px;
-  border-bottom: 1px solid var(--lp-line);
+  gap: 8px;
+  margin: 0 0 28px;
+  border-bottom: 0;
 }
 
 .landing-work-filters .tab {
-  min-height: 43px;
-  padding: 9px 13px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  background: var(--lp-white);
   color: var(--lp-muted);
-  font-size: 13px;
+  font-size: 14px;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 
-.landing-work-filters .tab.active {
-  border-bottom-color: var(--lp-ink);
+.landing-work-filters .tab:hover {
+  border-color: var(--lp-ink);
   color: var(--lp-ink);
 }
 
+.landing-work-filters .tab.active {
+  border-color: var(--lp-ink);
+  background: var(--lp-ink);
+  color: #fff;
+  font-weight: 600;
+}
+
 .landing-work-filters .tab-count {
-  border-color: var(--lp-line);
-  background: #e4e4e0;
-  color: var(--lp-muted);
+  border-color: transparent;
+  background: rgba(14, 15, 18, 0.08);
+  color: inherit;
+}
+
+.landing-work-filters .tab.active .tab-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
 }
 
 .landing-shell .grid-state {
@@ -1638,6 +1668,14 @@ body {
 
 .landing-shell .card:hover {
   box-shadow: 0 9px 24px rgba(14, 15, 18, 0.1);
+}
+
+.landing-shell .card-media img {
+  transition: transform 300ms var(--lp-ease);
+}
+
+.landing-shell .card:hover .card-media img {
+  transform: scale(1.03);
 }
 
 .landing-shell .card-media {
@@ -1753,6 +1791,7 @@ body {
   width: min(var(--lp-width), calc(100% - 2 * var(--lp-gutter)));
   margin: 0 auto;
   padding: 28px 0 96px;
+  border-top: 1px solid var(--lp-line);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1855,9 +1894,9 @@ body {
 
   .landing-work-filters .tab {
     flex: 0 0 auto;
-    padding-right: 9px;
-    padding-left: 9px;
-    font-size: 12px;
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 13px;
   }
 }
 
