@@ -42,6 +42,36 @@ function getColumnsCount(): number {
   return 4
 }
 
+// Masonry estimate (TZ §3): image height from the stored width/height plus a
+// caption constant. Every column shares the same width, so relative heights —
+// and therefore the assignment — depend only on the ratios. No DOM measuring.
+const CAPTION_HEIGHT_PX = 58
+const FALLBACK_ASPECT = 1 // square estimate for works without stored dimensions
+const GRID_GAP_PX = 18
+const GRID_MAX_WIDTH_PX = 1200
+const GRID_PAGE_MARGIN_PX = 36
+
+function estimateCardHeight(work: Work, columnWidth: number): number {
+  const aspect = work.width && work.height ? work.width / work.height : FALLBACK_ASPECT
+  return columnWidth / aspect + CAPTION_HEIGHT_PX
+}
+
+function distributeByHeight(works: Work[], columnsCount: number): { work: Work; index: number }[][] {
+  const columnWidth =
+    Math.max(140, (Math.min(GRID_MAX_WIDTH_PX, window.innerWidth - GRID_PAGE_MARGIN_PX) - (columnsCount - 1) * GRID_GAP_PX) / columnsCount)
+  const columns = Array.from({ length: columnsCount }, () => [] as { work: Work; index: number }[])
+  const heights = new Array<number>(columnsCount).fill(0)
+  works.forEach((work, index) => {
+    let target = 0
+    for (let column = 1; column < columnsCount; column += 1) {
+      if (heights[column] < heights[target]) target = column
+    }
+    columns[target].push({ work, index })
+    heights[target] += estimateCardHeight(work, columnWidth)
+  })
+  return columns
+}
+
 export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onMove, onUpdate, onViewsUpdate }: Props) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [columnsCount, setColumnsCount] = useState(getColumnsCount)
@@ -53,8 +83,9 @@ export default function WorkGrid({ works, loading, error, isAdmin, onRemove, onM
 
   const currentIndex = selectedId == null ? -1 : works.findIndex((w) => w.id === selectedId)
   const current = currentIndex >= 0 ? works[currentIndex] : null
-  const columns = Array.from({ length: columnsCount }, () => [] as { work: Work; index: number }[])
-  works.forEach((work, index) => columns[index % columnsCount].push({ work, index }))
+  // Never render empty columns when there are fewer works than columns.
+  const effectiveColumns = Math.max(1, Math.min(columnsCount, works.length))
+  const columns = distributeByHeight(works, effectiveColumns)
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 560px)')
